@@ -38,7 +38,7 @@ it('ignores the previous account while loading records',async()=>{
   const page=render(view());mock.user={id:2};page.rerender(view())
   await screen.findByText('아직 기록이 없어요. 방금 먹거나 잔 시간부터 남겨보세요.')
   await act(async()=>resolve({items:[{id:'old',kind:'feeding',mealType:'snack',startedAt:new Date().toISOString(),revision:1}]}))
-  expect(screen.queryByText('🍌 간식')).toBeNull()
+  expect(screen.queryByText('🍼 식사')).toBeNull()
 })
 
  it('lets existing users save child age and reload the summary',async()=>{
@@ -62,4 +62,13 @@ it('restores the context switch if preference saving fails',async()=>{
   render(view('settings'));const toggle=await screen.findByRole('checkbox',{name:'AI 판단에 육아 기록 참고'})
   fireEvent.click(toggle);expect(toggle.checked).toBe(false)
   await screen.findByText('offline');expect(toggle.checked).toBe(true)
+})
+
+it('edits only the time and preserves a legacy feeding type and revision',async()=>{
+ const startedAt=new Date(Date.now()-3600000).toISOString()
+ mock.get.mockImplementation(async path=>path.includes('/summary')?info:{items:[{id:'milk-record',kind:'feeding',mealType:'milk',startedAt,revision:4}]})
+ render(view());fireEvent.click(await screen.findByRole('button',{name:'수정'}))
+ expect(screen.queryByRole('button',{name:'수유'})).toBeNull()
+ fireEvent.click(screen.getByRole('button',{name:'기록 저장'}))
+ await waitFor(()=>expect(mock.post).toHaveBeenCalledWith('/api/care/records/milk-record',expect.objectContaining({kind:'feeding',meal_type:'milk',expected_revision:4})))
 })

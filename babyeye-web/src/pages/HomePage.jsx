@@ -71,9 +71,9 @@ function HomeContent() {
   const representative=representativeData
 
   return <main className="space-y-5 px-5 py-6">
-    <Header actionsOnly showSettings />
+    <Header actionsOnly showSettings light />
     <BabyStatusOverview result={representative} loading={initialLoading} unavailable={errors.notification} />
-    {errors.notification && <p role="alert" className="rounded-xl bg-amber-400/10 p-3 text-sm text-amber-200">대표 상태를 갱신하지 못했어요. 표시된 시각을 확인해 주세요.<button onClick={() => loadOverview()} className="ml-2 underline">다시 시도</button></p>}
+    {errors.notification && <p role="alert" className="rounded-xl bg-amber-400/10 p-3 text-sm text-amber-800">대표 상태를 갱신하지 못했어요. 표시된 시각을 확인해 주세요.<button onClick={() => loadOverview()} className="ml-2 underline">다시 시도</button></p>}
 
     <HomeLiveCard sessions={liveSessions} loading={liveLoading} error={errors.live} checkedAt={liveCheckedAt} onRefresh={()=>loadOverview()}/>
 

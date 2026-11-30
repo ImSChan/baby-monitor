@@ -1,5 +1,5 @@
 
-import { BrowserRouter } from 'react-router-dom'
+import { BrowserRouter, useLocation } from 'react-router-dom'
 
 import PushCenter from './components/common/PushCenter'
 import { NotificationProvider } from './contexts/NotificationContext'
@@ -10,10 +10,11 @@ import { AuthProvider, useAuth } from './contexts/AuthContext'
 function AppLayout() {
   const { user, loading } = useAuth()
 
+  const home = useLocation().pathname === '/'
   return (
-    <div className="min-h-screen bg-[#0B1020] text-white">
+    <div className={`min-h-screen ${home ? 'bg-[#F5F7FA] text-slate-900' : 'bg-[#0B1020] text-white'}`}>
       <div
-        className={`mx-auto min-h-screen max-w-[430px] bg-[#0B1020] ${
+        className={`mx-auto min-h-screen max-w-[430px] ${home ? 'bg-[#F5F7FA]' : 'bg-[#0B1020]'} ${
           user ? 'pb-8' : ''
         }`}
       >

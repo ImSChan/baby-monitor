@@ -8,7 +8,8 @@ import { careTime, durationText, localInput, sleepWindow } from '../../utils/car
 
 function CareForm({ item, kind, close, saved }) {
   const [day, setDay] = useState(localInput(item?.endedAt || new Date(Date.now()-30*60000)).slice(0,10))
-  const [meal, setMeal] = useState(item?.mealType || 'meal')
+  // Preserve an existing record's type while editing its time.
+  const meal = item?.mealType || 'meal'
   const [mealAt, setMealAt] = useState(localInput(item?.startedAt || new Date()))
   const [start, setStart] = useState(new Date(item?.startedAt || Math.floor((Date.now()-90*60000)/300000)*300000).getTime())
   const [end, setEnd] = useState(new Date(item?.endedAt || Math.floor((Date.now()-30*60000)/300000)*300000).getTime())
@@ -31,7 +32,7 @@ function CareForm({ item, kind, close, saved }) {
     <form onSubmit={submit}><fieldset disabled={busy} className="min-w-0 space-y-5"><div className="flex items-center justify-between"><h2 className="text-xl font-bold">{kind==='sleep'?'수면 기록':'식사 기록'}{item?' 수정':''}</h2><button type="button" disabled={busy} onClick={close} aria-label="기록 창 닫기"><X size={22}/></button></div>
       {error&&<p role="alert" className="text-sm text-red-300">{error}</p>}
       {kind==='feeding'?<>
-        <div className="grid grid-cols-3 gap-2">{[['meal','이유식'],['milk','수유'],['snack','간식']].map(([value,label])=><button key={value} type="button" aria-pressed={meal===value} onClick={()=>setMeal(value)} className={`rounded-xl border py-3 text-sm ${meal===value?'border-blue-300 bg-blue-500/20':'border-slate-700'}`}>{label}</button>)}</div>
+
         <label className="block text-sm">먹은 날짜와 시각<input autoFocus required type="datetime-local" value={mealAt} max={localInput()} onChange={e=>setMealAt(e.target.value)} className="mt-2 w-full min-w-0 rounded-xl bg-slate-800 p-3"/></label>
         <button type="button" onClick={()=>setMealAt(localInput())} className="text-sm text-blue-300">방금 먹었어요 · 현재 시각</button>
       </>:<>
@@ -43,7 +44,7 @@ function CareForm({ item, kind, close, saved }) {
         {end-start>86400000&&<p role="alert" className="text-xs text-amber-200">한 번에 최대 24시간의 수면을 기록할 수 있어요. 구간을 줄여주세요.</p>}
       </>}
       <p className="text-xs leading-5 text-slate-400">저장한 기록은 다음 분석부터 보조 정보로 참고해요. 기존 분석 결과는 바꾸지 않아요.</p>
-      <button disabled={busy || (kind==='sleep'&&(!(start<end)||end-start>86400000))} className="w-full rounded-xl bg-blue-600 py-3 font-semibold disabled:opacity-40">{busy?'저장 중…':'기록 저장'}</button>
+      <button disabled={busy || (kind==='sleep'&&(!(start<end)||end-start>86400000))} className="w-full rounded-xl bg-blue-600 py-3 font-semibold text-white disabled:opacity-40">{busy?'저장 중…':'기록 저장'}</button>
     </fieldset></form>
   </section>
 }
@@ -74,7 +75,7 @@ function CareContent({ mode, changed }) {
 
     {summary&&<section className="space-y-3 rounded-2xl bg-slate-900 p-4"><h2 className="font-semibold">최근 기록 요약</h2><p className="text-sm text-slate-300">최근 식사: {context?.lastMealAt?careTime(context.lastMealAt):'기록 없음'}</p><p className="text-sm text-slate-300">최근 깬 시각: {context?.lastSleepEndedAt?careTime(context.lastSleepEndedAt):'기록 없음'}</p><p className="text-sm text-slate-300">24시간에 기록된 수면: {context?.recordedSleepMinutes24h!=null?durationText(context.recordedSleepMinutes24h):'기록 없음'}</p><p className="text-xs text-slate-500">기록이 빠져 있을 수 있어 수면 부족 여부는 판단하지 않아요.</p><label className="flex items-center gap-3 border-t border-slate-800 pt-3 text-sm"><input type="checkbox" checked={summary.contextEnabled} disabled={busy} onChange={e=>toggle(e.target.checked)}/>AI 판단에 육아 기록 참고</label></section>}
     {mode==='history'&&<section className="space-y-3"><div className="flex items-center justify-between"><h2 className="font-bold">최근 7일 기록</h2><button onClick={load} disabled={loading} className="text-xs text-blue-300">새로고침</button></div>{loading&&<p role="status" className="text-sm text-slate-400">기록을 불러오는 중…</p>}{!loading&&!rows.length&&!error&&<p className="rounded-2xl bg-slate-900 p-5 text-sm text-slate-400">아직 기록이 없어요. 방금 먹거나 잔 시간부터 남겨보세요.</p>}
-      {rows.map(row=><article key={row.id} className="rounded-2xl border border-slate-700/60 p-4"><p className="font-semibold">{row.kind==='sleep'?'🌙 수면':row.mealType==='meal'?'🥣 이유식':row.mealType==='milk'?'🍼 수유':'🍌 간식'}</p><p className="mt-2 text-xs leading-6 text-slate-300">{careTime(row.startedAt)}{row.endedAt?` → ${careTime(row.endedAt)}`:''}</p>{row.endedAt&&<p className="text-xs text-indigo-200">{durationText((new Date(row.endedAt)-new Date(row.startedAt))/60000)}</p>}<div className="mt-3 flex gap-4 text-xs"><button onClick={()=>setForm({kind:row.kind,item:row})} className="text-blue-300">수정</button><button onClick={()=>setDeleting(row.id)} className="text-slate-400">삭제</button></div>{deleting===row.id&&<div className="mt-3 rounded-lg bg-slate-800 p-3 text-sm"><p>이 기록을 삭제할까요?</p><div className="mt-3 flex gap-4"><button disabled={busy} onClick={()=>remove(row)} className="text-red-300">삭제하기</button><button disabled={busy} onClick={()=>setDeleting(null)}>취소</button></div></div>}</article>)}
+      {rows.map(row=><article key={row.id} className="rounded-2xl border border-slate-700/60 p-4"><p className="font-semibold">{row.kind==='sleep'?'🌙 수면':'🍼 식사'}</p><p className="mt-2 text-xs leading-6 text-slate-300">{careTime(row.startedAt)}{row.endedAt?` → ${careTime(row.endedAt)}`:''}</p>{row.endedAt&&<p className="text-xs text-indigo-200">{durationText((new Date(row.endedAt)-new Date(row.startedAt))/60000)}</p>}<div className="mt-3 flex gap-4 text-xs"><button onClick={()=>setForm({kind:row.kind,item:row})} className="text-blue-300">수정</button><button onClick={()=>setDeleting(row.id)} className="text-slate-400">삭제</button></div>{deleting===row.id&&<div className="mt-3 rounded-lg bg-slate-800 p-3 text-sm"><p>이 기록을 삭제할까요?</p><div className="mt-3 flex gap-4"><button disabled={busy} onClick={()=>remove(row)} className="text-red-300">삭제하기</button><button disabled={busy} onClick={()=>setDeleting(null)}>취소</button></div></div>}</article>)}
       {more&&<p className="text-xs text-slate-400">최근 기록 200개를 표시했어요.</p>}
     </section>}
     {mode==='settings'&&<details className="rounded-2xl border border-slate-700 p-4 text-sm"><summary className="cursor-pointer font-semibold">월령별 참고 기준과 출처</summary><div className="mt-3 space-y-3 text-xs leading-6 text-slate-400">

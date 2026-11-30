@@ -1,7 +1,8 @@
 import React from 'react'
 import { beforeEach,afterEach,it,expect,vi } from 'vitest'
 import { render,screen,fireEvent,waitFor,cleanup } from '@testing-library/react'
-import { MemoryRouter } from 'react-router-dom'
+import { MemoryRouter, Routes, Route } from 'react-router-dom'
+import ChildSettingsPage from '../../pages/ChildSettingsPage'
 import CareContextNote from './CareContextNote'
 import { localInput } from '../../utils/careTime'
 const mock=vi.hoisted(()=>({get:vi.fn(),post:vi.fn(),token:'one'}))
@@ -16,8 +17,8 @@ beforeEach(()=>{
 afterEach(cleanup)
 async function open(){
   render(<MemoryRouter><CareContextNote/></MemoryRouter>)
-  fireEvent.click(screen.getByRole('button',{name:/육아기록으로 더 정확하게 판단하기/}))
-  await screen.findByRole('dialog',{name:'마지막 수면 · 식사 기록'})
+  fireEvent.click(screen.getByRole('button',{name:/더 정확하게 판단하기/}))
+  await screen.findByRole('dialog',{name:'시간 입력'})
 }
 function fillSleep(){
   fireEvent.change(screen.getByLabelText('잠든 시각'),{target:{value:localInput(Date.now()-3*3600000)}})
@@ -34,7 +35,7 @@ it('opens without an analysis snapshot and saves both records through existing A
   expect(mock.post.mock.calls[0][1].id).not.toBe(mock.post.mock.calls[1][1].id)
 })
 it('saves only the known feeding time',async()=>{
-  await open();fireEvent.click(screen.getByRole('button',{name:'수유'}))
+  mock.get.mockResolvedValue({ageMonths:3,contextEnabled:true});await open()
   fireEvent.click(screen.getByRole('button',{name:'방금 먹었어요'}));save()
   await screen.findByText('기록했어요. 다음 분석부터 참고해요.')
   expect(mock.post).toHaveBeenCalledTimes(1);expect(mock.post.mock.calls[0][1]).toMatchObject({kind:'feeding',meal_type:'milk'})
@@ -61,7 +62,7 @@ it('stops a second save if the login account changes during the first request',a
 })
 it('preserves disabled context settings and offers profile guidance instead of changing preferences',async()=>{
   mock.get.mockResolvedValue({contextEnabled:false,ageMonths:null});await open()
-  await screen.findByText(/육아 기록 참고가 꺼져/);expect(screen.getByRole('button',{name:'아이 정보도 입력해주세요.'})).toBeTruthy()
+  await screen.findByText(/육아 기록 참고가 꺼져/);expect(screen.getByRole('link',{name:'설정에서 아이 정보를 입력해주세요.'})).toBeTruthy()
   expect(mock.post).not.toHaveBeenCalled()
 })
 
@@ -76,10 +77,21 @@ it('uses drag sliders and keeps the preview unselected until the parent chooses 
   expect(mock.post).toHaveBeenCalledTimes(1);expect(mock.post.mock.calls[0][1].kind).toBe('feeding')
 })
 
-it('opens the settings panel from a legacy/profile query without a care page',async()=>{
+it('keeps profile editing in settings and redirects the old query without restoring a care tab',async()=>{
   mock.get.mockImplementation(async path=>path.includes('/summary')?{ageMonths:10,childName:'별이',contextEnabled:true,context:{}}:{items:[]})
-  render(<MemoryRouter initialEntries={['/?care=settings']}><CareContextNote/></MemoryRouter>)
+  render(<MemoryRouter initialEntries={['/?care=settings']}><Routes><Route path="/" element={<CareContextNote/>}/><Route path="/settings/child" element={<ChildSettingsPage/>}/></Routes></MemoryRouter>)
   await screen.findByRole('button',{name:'아이 정보 수정'})
-  expect(screen.getByRole('tab',{name:'아이·설정'}).getAttribute('aria-selected')).toBe('true')
-  fireEvent.click(screen.getByRole('button',{name:'빠른 기록 닫기'}));expect(screen.queryByRole('dialog')).toBeNull()
+  expect(screen.queryByRole('dialog')).toBeNull()
+  expect(screen.queryByRole('tab',{name:'아이·설정'})).toBeNull()
+})
+it('offers only time and history tabs with no meal selector or profile editor',async()=>{
+ await open()
+ expect(screen.getAllByRole('tab')).toHaveLength(2)
+ expect(screen.queryByRole('tab',{name:'아이·설정'})).toBeNull()
+ expect(screen.queryByRole('group',{name:'식사 종류'})).toBeNull()
+ expect(screen.queryByRole('button',{name:'수유'})).toBeNull()
+ expect(screen.getByText('최근 식사',{exact:true})).toBeTruthy()
+ fireEvent.click(screen.getByRole('button',{name:'방금 먹었어요'}));save()
+ await screen.findByText('기록했어요. 다음 분석부터 참고해요.')
+ expect(mock.post.mock.calls[0][1]).toMatchObject({kind:'feeding',meal_type:'meal'})
 })

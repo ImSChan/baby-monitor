@@ -27,6 +27,21 @@ button {
   padding-bottom: env(safe-area-inset-bottom);
 }
 
-.score-help-dialog::backdrop {
-  background: rgb(0 0 0 / 22%);
+
+@keyframes analysis-refresh {
+  from { background-color: #DBEAFE; }
+  to { background-color: #F8FAFC; }
 }
+.analysis-timestamp { animation: analysis-refresh 1.2s ease-out; }
+@media (prefers-reduced-motion: reduce) { .analysis-timestamp { animation: none; } }
+/* Keep the shared time picker and history readable inside the light care dialog. */
+.care-light { color-scheme: light; }
+.care-light .bg-slate-900, .care-light .bg-slate-800 { background-color: #F1F5F9; }
+.care-light .text-slate-300, .care-light .text-slate-400 { color: #475569; }
+.care-light .text-slate-500 { color: #64748B; }
+.care-light .text-indigo-200, .care-light .text-blue-300 { color: #1D4ED8; }
+.care-light .text-amber-200 { color: #92400E; }
+.care-light .text-red-300 { color: #B91C1C; }
+.care-light .text-emerald-300 { color: #047857; }
+.care-light .border-slate-700, .care-light .border-slate-600 { border-color: #CBD5E1; }
+.care-light input { color: #0F172A; }
