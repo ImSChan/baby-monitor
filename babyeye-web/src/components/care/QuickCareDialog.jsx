@@ -54,34 +54,34 @@ export default function QuickCareDialog({ close, saved, initialPanel='input' }) 
   }
   return <dialog ref={dialog} aria-labelledby="quick-care-title" onCancel={event=>{event.preventDefault();if(!busy)close()}} className="care-light m-auto max-h-[90dvh] w-[calc(100%-24px)] max-w-[406px] overflow-y-auto rounded-3xl border border-slate-200 bg-white p-5 text-slate-900 shadow-xl backdrop:bg-black/25">
     <header className="sticky -top-5 z-10 -mx-5 -mt-5 border-b border-slate-200 bg-white px-5 pb-4 pt-5"><div className="flex items-center justify-between gap-3"><h2 id="quick-care-title" className="text-lg font-bold">시간 입력</h2><button type="button" disabled={busy} aria-label="빠른 기록 닫기" onClick={close}><X size={22}/></button></div>
-    <p className="mt-2 text-xs leading-5 text-slate-400">최근 수면과 식사 시간을 알려주시면 다음 분석부터 참고해요. 기억나는 항목만 입력해 주세요.</p>
-    <div role="tablist" aria-label="시간 기록 관리" className="mt-4 grid grid-cols-2 gap-2">{[['input','시간 입력'],['history','최근 기록']].map(([value,label])=><button key={value} type="button" role="tab" aria-selected={panel===value} disabled={busy} onClick={()=>setPanel(value)} className={`rounded-xl border px-2 py-3 text-sm ${panel===value?'border-indigo-300 bg-indigo-400/15 text-indigo-200':'border-slate-700 text-slate-400'}`}>{label}</button>)}</div>
+    <p className="mt-2 text-xs leading-5 text-slate-600">최근 수면과 식사 시간을 알려주시면 다음 분석부터 참고해요. 기억나는 항목만 입력해 주세요.</p>
+    <div role="tablist" aria-label="시간 기록 관리" className="mt-4 grid grid-cols-2 gap-2">{[['input','시간 입력'],['history','최근 기록']].map(([value,label])=><button key={value} type="button" role="tab" aria-selected={panel===value} disabled={busy} onClick={()=>setPanel(value)} className={`rounded-xl border px-2 py-3 text-sm ${panel===value?'border-indigo-300 bg-indigo-400/15 text-indigo-700':'border-slate-200 text-slate-600'}`}>{label}</button>)}</div>
     </header>
     {panel==='input'&&<>
-    {summary?.contextEnabled===false&&<p className="mt-3 text-xs leading-5 text-amber-200">육아 기록 참고가 꺼져 있어요. 기록 저장 후 <Link to="/settings/child" className="underline">설정</Link>에서 켜주세요.</p>}
-    {summary&&summary.ageMonths==null&&<p className="mt-3 text-xs text-amber-200">월령별 판단을 위해 <Link to="/settings/child" className="underline">설정에서 아이 정보를 입력해주세요.</Link></p>}
+    {summary?.contextEnabled===false&&<p className="mt-3 text-xs leading-5 text-amber-700">육아 기록 참고가 꺼져 있어요. 기록 저장 후 <Link to="/settings/child" className="underline">설정</Link>에서 켜주세요.</p>}
+    {summary&&summary.ageMonths==null&&<p className="mt-3 text-xs text-amber-700">월령별 판단을 위해 <Link to="/settings/child" className="underline">설정에서 아이 정보를 입력해주세요.</Link></p>}
     <form onSubmit={submit} className="mt-5 space-y-5">
-      <fieldset disabled={busy||done.sleep} className="space-y-3 rounded-2xl border border-indigo-100 bg-indigo-50/50 p-4"><legend className="px-1 font-semibold text-indigo-200">최근 수면 {done.sleep?'· 저장 완료':''}</legend>
-        {summary?.context?.lastSleepEndedAt&&<p className="text-xs text-slate-400">최근 기록: {careTime(summary.context.lastSleepEndedAt)}에 깼어요</p>}
-        <label className="block text-sm">깬 날짜<input type="date" required value={day} max={localInput().slice(0,10)} onChange={e=>{if(!e.target.value)return;setDay(e.target.value);const next=sleepWindow(e.target.value);const finish=Math.floor(next.end/300000)*300000;chooseSleep(finish-90*60000,finish)}} className="mt-2 w-full min-w-0 rounded-lg bg-slate-800 p-3"/></label>
+      <fieldset disabled={busy||done.sleep} className="space-y-3 rounded-2xl border border-indigo-100 bg-indigo-50/50 p-4"><legend className="px-1 font-semibold text-indigo-700">최근 수면 {done.sleep?'· 저장 완료':''}</legend>
+        {summary?.context?.lastSleepEndedAt&&<p className="text-xs text-slate-600">최근 기록: {careTime(summary.context.lastSleepEndedAt)}에 깼어요</p>}
+        <label className="block text-sm">깬 날짜<input type="date" required value={day} max={localInput().slice(0,10)} onChange={e=>{if(!e.target.value)return;setDay(e.target.value);const next=sleepWindow(e.target.value);const finish=Math.floor(next.end/300000)*300000;chooseSleep(finish-90*60000,finish)}} className="mt-2 w-full min-w-0 rounded-lg bg-slate-100 p-3"/></label>
         <SleepRangePicker bounds={bounds} start={start?new Date(start).getTime():previewStart} end={end?new Date(end).getTime():previewEnd} onChange={chooseSleep}/>
-        <label className="flex items-center gap-2 text-sm text-indigo-200"><input type="checkbox" checked={Boolean(start&&end)} onChange={e=>{if(e.target.checked)chooseSleep(previewStart,previewEnd);else{setStart('');setEnd('')}}}/>이 수면 구간 기록</label>
-        <p className="text-xs text-slate-400">드래그하거나 시간을 조절하면 저장할 수면으로 선택돼요.</p>
-        <details className="text-xs text-slate-400"><summary>정확한 시각 직접 입력</summary><div className="mt-3 space-y-3">
-          <label className="block text-sm">잠든 시각<input type="datetime-local" value={start} min={localInput(bounds.start)} max={end||localInput()} onChange={e=>setStart(e.target.value)} className="mt-2 w-full min-w-0 rounded-lg bg-slate-800 p-3"/></label>
-          <label className="block text-sm">깬 시각<input type="datetime-local" value={end} min={start||undefined} max={localInput(bounds.end)} onChange={e=>setEnd(e.target.value)} className="mt-2 w-full min-w-0 rounded-lg bg-slate-800 p-3"/></label>
+        <label className="flex items-center gap-2 text-sm text-indigo-700"><input type="checkbox" checked={Boolean(start&&end)} onChange={e=>{if(e.target.checked)chooseSleep(previewStart,previewEnd);else{setStart('');setEnd('')}}}/>이 수면 구간 기록</label>
+        <p className="text-xs text-slate-600">드래그하거나 시간을 조절하면 저장할 수면으로 선택돼요.</p>
+        <details className="text-xs text-slate-600"><summary>정확한 시각 직접 입력</summary><div className="mt-3 space-y-3">
+          <label className="block text-sm">잠든 시각<input type="datetime-local" value={start} min={localInput(bounds.start)} max={end||localInput()} onChange={e=>setStart(e.target.value)} className="mt-2 w-full min-w-0 rounded-lg bg-slate-100 p-3"/></label>
+          <label className="block text-sm">깬 시각<input type="datetime-local" value={end} min={start||undefined} max={localInput(bounds.end)} onChange={e=>setEnd(e.target.value)} className="mt-2 w-full min-w-0 rounded-lg bg-slate-100 p-3"/></label>
         </div></details>
       </fieldset>
-      <fieldset disabled={busy||done.feeding} className="space-y-3 rounded-2xl border border-amber-100 bg-amber-50/50 p-4"><legend className="px-1 font-semibold text-amber-200">최근 식사 {done.feeding?'· 저장 완료':''}</legend>
-        {summary?.context?.lastMealAt&&<p className="text-xs text-slate-400">최근 기록: {careTime(summary.context.lastMealAt)}</p>}
+      <fieldset disabled={busy||done.feeding} className="space-y-3 rounded-2xl border border-amber-100 bg-amber-50/50 p-4"><legend className="px-1 font-semibold text-amber-700">최근 식사 {done.feeding?'· 저장 완료':''}</legend>
+        {summary?.context?.lastMealAt&&<p className="text-xs text-slate-600">최근 기록: {careTime(summary.context.lastMealAt)}</p>}
 
-        <label className="block text-sm">먹은 시각<input type="datetime-local" value={meal} max={localInput()} onChange={e=>setMeal(e.target.value)} className="mt-2 w-full min-w-0 rounded-lg bg-slate-800 p-3"/></label>
-        <button type="button" onClick={()=>setMeal(localInput())} className="text-xs text-amber-200">방금 먹었어요</button>
+        <label className="block text-sm">먹은 시각<input type="datetime-local" value={meal} max={localInput()} onChange={e=>setMeal(e.target.value)} className="mt-2 w-full min-w-0 rounded-lg bg-slate-100 p-3"/></label>
+        <button type="button" onClick={()=>setMeal(localInput())} className="text-xs text-amber-700">방금 먹었어요</button>
       </fieldset>
-      {error&&<p role="alert" className="text-sm text-red-300">{error}</p>}
-      {(done.sleep||done.feeding)&&<p role="status" className="text-xs text-emerald-300">저장 완료한 항목은 다시 저장하지 않아요. 나머지 항목을 확인해주세요.</p>}
+      {error&&<p role="alert" className="text-sm text-red-700">{error}</p>}
+      {(done.sleep||done.feeding)&&<p role="status" className="text-xs text-emerald-700">저장 완료한 항목은 다시 저장하지 않아요. 나머지 항목을 확인해주세요.</p>}
       <button disabled={busy} className="w-full rounded-xl bg-blue-600 py-3 font-semibold text-white disabled:opacity-50">{busy?'저장 중…':'입력한 기록 저장'}</button>
-      <button type="button" onClick={()=>setPanel('history')} className="block w-full text-center text-xs text-slate-400 underline">최근 기록 보기</button>
+      <button type="button" onClick={()=>setPanel('history')} className="block w-full text-center text-xs text-slate-600 underline">최근 기록 보기</button>
     </form></>}
     {panel!=='input'&&<CareManagement mode={panel} changed={reloadSummary}/>}
   </dialog>

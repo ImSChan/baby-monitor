@@ -1,4 +1,4 @@
-﻿import { useEffect, useRef, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { Activity, Camera, Radio, Square, Video } from 'lucide-react'
 
 import Card from '../components/common/Card'
@@ -234,7 +234,7 @@ function CameraHostPage() {
     <main className='px-5 py-6'>
       <Header title='휴대폰 홈캠' subtitle='이 기기를 임시 홈캠으로 사용합니다.' />
 
-      <section className='mb-5 overflow-hidden rounded-[32px] border border-slate-700/70 bg-slate-900 shadow-card'>
+      <section className='mb-5 overflow-hidden rounded-[32px] border border-slate-200 bg-white shadow-card'>
         <div className='relative h-[520px] bg-black'>
           <video
             ref={videoRef}
@@ -245,12 +245,12 @@ function CameraHostPage() {
           />
 
           {!isStreaming && (
-            <div className='absolute inset-0 flex flex-col items-center justify-center bg-slate-950 text-center'>
-              <div className='mb-4 flex h-20 w-20 items-center justify-center rounded-full bg-blue-400/15 text-blue-200'>
+            <div className='absolute inset-0 flex flex-col items-center justify-center bg-slate-50 text-center'>
+              <div className='mb-4 flex h-20 w-20 items-center justify-center rounded-full bg-blue-400/15 text-blue-700'>
                 <Camera size={38} />
               </div>
               <p className='text-lg font-bold'>홈캠 대기 중</p>
-              <p className='mt-2 text-sm text-slate-400'>
+              <p className='mt-2 text-sm text-slate-600'>
                 시작 버튼을 누르면 카메라와 마이크 권한을 요청합니다.
               </p>
             </div>
@@ -265,27 +265,27 @@ function CameraHostPage() {
         </div>
 
         <div className='p-5'>
-          <p className='text-sm leading-6 text-slate-300'>
+          <p className='text-sm leading-6 text-slate-700'>
             {status === 'idle' ? '홈캠 시작 버튼을 눌러 라이브 세션을 생성하세요.' : status}
           </p>
 
           {sessionId && (
-            <p className='mt-2 break-all rounded-2xl bg-slate-800 p-3 text-xs text-slate-400'>
+            <p className='mt-2 break-all rounded-2xl bg-slate-100 p-3 text-xs text-slate-600'>
               Session ID: {sessionId}
             </p>
           )}
 
           {error && (
-            <p className='mt-3 rounded-2xl bg-rose-400/10 p-3 text-sm text-rose-300'>
+            <p className='mt-3 rounded-2xl bg-rose-400/10 p-3 text-sm text-rose-700'>
               {error}
             </p>
           )}
 
-          <div className='mt-4 rounded-2xl bg-slate-950/50 p-4'>
+          <div className='mt-4 rounded-2xl bg-slate-50 p-4'>
             <label className='flex items-center justify-between gap-4'>
               <div>
-                <p className='text-sm font-semibold text-blue-200'>실시간 AI 분석</p>
-                <p className='mt-1 text-xs leading-5 text-slate-400'>
+                <p className='text-sm font-semibold text-blue-700'>실시간 AI 분석</p>
+                <p className='mt-1 text-xs leading-5 text-slate-600'>
                   홈캠 실행 중 5초마다 프레임과 WAV 오디오를 분석합니다.
                 </p>
               </div>
@@ -307,7 +307,7 @@ function CameraHostPage() {
           <button
             type='button'
             onClick={isStreaming || isStarting ? stopStreaming : startHomeCam}
-            className='mt-4 flex w-full items-center justify-center gap-2 rounded-2xl bg-blue-500 py-3 text-sm font-bold text-white transition hover:bg-blue-400'
+            className='mt-4 flex w-full items-center justify-center gap-2 rounded-2xl bg-blue-600 py-3 text-sm font-bold text-white transition hover:bg-blue-700'
           >
             {isStreaming || isStarting ? <Square size={18} /> : <Video size={18} />}
             {isStarting ? '홈캠 시작 취소' : isStreaming ? '홈캠 중지' : '홈캠 시작하기'}
@@ -319,21 +319,21 @@ function CameraHostPage() {
 
       <Card className='mb-5'>
         <div className='mb-3 flex items-center gap-3'>
-          <div className='flex h-11 w-11 items-center justify-center rounded-2xl bg-blue-400/15 text-blue-200'>
+          <div className='flex h-11 w-11 items-center justify-center rounded-2xl bg-blue-400/15 text-blue-700'>
             <Activity size={22} />
           </div>
           <div>
-            <p className='text-sm font-semibold text-blue-200'>실시간 분석 상태</p>
-            <p className='mt-1 text-xs text-slate-400'>총 분석 요청 {analysisCount}회</p>
+            <p className='text-sm font-semibold text-blue-700'>실시간 분석 상태</p>
+            <p className='mt-1 text-xs text-slate-600'>총 분석 요청 {analysisCount}회</p>
           </div>
         </div>
 
-        <p className='rounded-2xl bg-slate-950/50 p-3 text-sm leading-6 text-slate-300'>
+        <p className='rounded-2xl bg-slate-50 p-3 text-sm leading-6 text-slate-700'>
           {analysisStatus}
         </p>
 
         {latestAudioMetrics && (
-          <div className='mt-3 rounded-2xl bg-slate-950/40 p-3 text-xs leading-5 text-slate-400'>
+          <div className='mt-3 rounded-2xl bg-slate-50 p-3 text-xs leading-5 text-slate-600'>
             <p>RMS: {latestAudioMetrics.rmsDbfs} dBFS</p>
             <p>Peak: {latestAudioMetrics.peakDbfs} dBFS</p>
             <p>Quiet: {latestAudioMetrics.quietAudio ? 'true' : 'false'}</p>
@@ -342,11 +342,11 @@ function CameraHostPage() {
 
         {latestAnalysis && (
           <div className='mt-4 rounded-2xl bg-emerald-400/10 p-4'>
-            <p className='text-xs font-semibold text-emerald-200'>최근 AI 분석 결과</p>
-            <p className='mt-2 text-xl font-bold text-white'>
+            <p className='text-xs font-semibold text-emerald-700'>최근 AI 분석 결과</p>
+            <p className='mt-2 text-xl font-bold text-slate-900'>
               {toUserFriendlyEmotion(latestAnalysis.emotion)}
             </p>
-            <p className='mt-1 text-sm text-slate-300'>
+            <p className='mt-1 text-sm text-slate-700'>
               최종 확률 {Math.round((latestAnalysis.confidence || 0) * 100)}%
             </p>
 
@@ -355,13 +355,13 @@ function CameraHostPage() {
                 {latestAnalysis.topPredictions.slice(0, 2).map((item, index) => (
                   <div
                     key={item.emotion + index}
-                    className='rounded-2xl bg-slate-950/60 p-3'
+                    className='rounded-2xl bg-slate-50 p-3'
                   >
-                    <p className='text-xs text-blue-200'>TOP {index + 1}</p>
-                    <p className='mt-1 text-sm font-semibold text-white'>
+                    <p className='text-xs text-blue-700'>TOP {index + 1}</p>
+                    <p className='mt-1 text-sm font-semibold text-slate-900'>
                       {toUserFriendlyEmotion(item.emotion)}
                     </p>
-                    <p className='mt-1 text-lg text-white'>
+                    <p className='mt-1 text-lg text-slate-900'>
                       {Math.round((item.confidence || 0) * 100)}%
                     </p>
                   </div>
@@ -373,8 +373,8 @@ function CameraHostPage() {
       </Card>
 
       <Card>
-        <p className='text-sm font-semibold text-blue-200'>시연 안내</p>
-        <p className='mt-2 text-sm leading-6 text-slate-400'>
+        <p className='text-sm font-semibold text-blue-700'>시연 안내</p>
+        <p className='mt-2 text-sm leading-6 text-slate-600'>
           이 화면은 공기계 휴대폰에서 열어두고, 노트북에서는 라이브 피드 탭에서 해당 세션을 선택하면 됩니다.
           실시간 AI 분석은 이 휴대폰에서 5초 단위로 기존 분석 API에 요청합니다.
         </p>

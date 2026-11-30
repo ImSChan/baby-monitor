@@ -1,8 +1,8 @@
-﻿function Card({ children, className = '' }) {
+function Card({ children, className = '' }) {
   return (
     <section
       className={
-        'rounded-3xl border border-slate-700/60 bg-slate-900/80 p-5 shadow-card ' +
+        'rounded-3xl border border-slate-200 bg-white p-5 shadow-card ' +
         className
       }
     >

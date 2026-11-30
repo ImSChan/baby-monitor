@@ -60,7 +60,7 @@ export default function BabyStatusOverview({ result, loading, unavailable }) {
       </div>
       {alternatives[0] && <div aria-label="다른 예측 상태" className="mb-5 mt-4 inline-flex items-center gap-2 rounded-full border border-slate-200 bg-slate-50 px-3 py-2 text-xs text-slate-600"><span>{babyStatus(alternatives[0]).label}</span>{!result.aggregationPending && score(alternatives[0].confidence) != null && <span className="font-semibold tabular-nums">{score(alternatives[0].confidence)}%</span>}</div>}
 
-    </> : <div className="py-3"><p className="text-sm font-semibold text-slate-800">{loading ? '분석 상태를 확인하고 있어요' : unavailable ? '대표 상태를 불러오지 못했어요' : '3회 연속 감지 대기 중'}</p><p className="mt-2 text-xs leading-5 text-slate-500">{unavailable ? '연결 상태를 확인하고 다시 시도해주세요.' : '같은 상태가 3회 연속 감지되면 해당 3건의 평균 점수를 표시해요.'}</p>{!loading && <Link to="/camera-host" className="mt-4 inline-flex rounded-xl border border-blue-300/40 bg-blue-50 px-4 py-3 text-sm font-semibold text-blue-700">홈캠 분석 시작</Link>}</div>}
+    </> : <div className="py-3"><p className="text-sm font-semibold text-slate-800">{loading ? '분석 상태를 확인하고 있어요' : unavailable ? '대표 상태를 불러오지 못했어요' : '3회 연속 감지 대기 중'}</p><p className="mt-2 text-xs leading-5 text-slate-600">{unavailable ? '연결 상태를 확인하고 다시 시도해주세요.' : '같은 상태가 3회 연속 감지되면 해당 3건의 평균 점수를 표시해요.'}</p>{!loading && <Link to="/camera-host" className="mt-4 inline-flex rounded-xl border border-blue-200 bg-blue-50 px-4 py-3 text-sm font-semibold text-blue-700">홈캠 분석 시작</Link>}</div>}
     <CareContextNote light context={result?.careContext}/>
   </section>
 }

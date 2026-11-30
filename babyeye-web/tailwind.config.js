@@ -7,15 +7,15 @@ export default {
   theme: {
     extend: {
       colors: {
-        appBg: "#0B1020",
-        cardBg: "#151B2E",
-        cardBorder: "#26304A",
-        primary: "#6C8CFF",
-        softBlue: "#7DA7FF",
-        softPurple: "#A78BFA",
+        appBg: "#F5F7FA",
+        cardBg: "#FFFFFF",
+        cardBorder: "#E2E8F0",
+        primary: "#2563EB",
+        softBlue: "#1D4ED8",
+        softPurple: "#7C3AED",
       },
       boxShadow: {
-        card: "0 10px 30px rgba(0, 0, 0, 0.25)",
+        card: "0 8px 28px rgba(15, 23, 42, 0.06)",
       },
     },
   },

@@ -31,13 +31,13 @@ function SettingsPage() {
 
       <Card className='mb-5'>
         <div className='flex items-center gap-4'>
-          <div className='flex h-16 w-16 items-center justify-center rounded-3xl bg-blue-400/15 text-blue-200'>
+          <div className='flex h-16 w-16 items-center justify-center rounded-3xl bg-blue-400/15 text-blue-700'>
             <User size={30} />
           </div>
 
           <div>
             <h2 className='text-xl font-bold'>{user?.name || '보호자'}</h2>
-            <p className='mt-1 text-sm text-slate-400'>보호자 계정 · 아래 프로필 관리에서 아이 정보를 수정해요</p>
+            <p className='mt-1 text-sm text-slate-600'>보호자 계정 · 아래 프로필 관리에서 아이 정보를 수정해요</p>
           </div>
         </div>
       </Card>
@@ -56,20 +56,20 @@ function SettingsPage() {
                     key={item.label}
                     onClick={() => item.path && navigate(item.path)}
                     type='button'
-                    className='flex w-full items-center justify-between rounded-2xl bg-slate-800/70 p-4 text-left'
+                    className='flex w-full items-center justify-between rounded-2xl bg-slate-100 p-4 text-left'
                   >
                     <div className='flex items-center gap-3'>
-                      <div className='flex h-11 w-11 items-center justify-center rounded-2xl bg-slate-700/80'>
-                        <Icon size={21} className='text-slate-200' />
+                      <div className='flex h-11 w-11 items-center justify-center rounded-2xl bg-slate-200'>
+                        <Icon size={21} className='text-slate-700' />
                       </div>
 
                       <div>
                         <p className='font-semibold'>{item.label}</p>
-                        <p className='mt-1 text-sm text-slate-400'>{item.description}</p>
+                        <p className='mt-1 text-sm text-slate-600'>{item.description}</p>
                       </div>
                     </div>
 
-                    <ChevronRight size={20} className='text-slate-500' />
+                    <ChevronRight size={20} className='text-slate-600' />
                   </button>
                 )
               })}
@@ -77,15 +77,15 @@ function SettingsPage() {
           </Card>
         ))}
       </div>
-      <div className="mt-6 rounded-xl border border-slate-700 p-4">
-        <p className="mb-3 text-sm text-slate-300">
+      <div className="mt-6 rounded-xl border border-slate-200 p-4">
+        <p className="mb-3 text-sm text-slate-700">
           로그인 계정: {user?.email}
         </p>
 
         <button
           type="button"
           onClick={() => logout().catch(() => window.alert('푸시 기기 해제에 실패했습니다. 네트워크 연결 후 로그아웃을 다시 시도해주세요.'))}
-          className="w-full rounded-xl bg-red-600/20 py-3 text-sm font-semibold text-red-300"
+          className="w-full rounded-xl bg-red-600/20 py-3 text-sm font-semibold text-red-700"
         >
           로그아웃
         </button>

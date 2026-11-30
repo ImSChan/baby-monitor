@@ -53,18 +53,18 @@ export default function ReviewEditor({ eventId, onSaved }) {
     } catch (err) { if (generation === epoch.current) setError(err.message) }
     finally { if (generation === epoch.current) setBusy(false) }
   }
-  return <section aria-label="당시 상태 피드백" className="space-y-4 rounded-2xl border border-slate-700 bg-slate-900 p-4">
+  return <section aria-label="당시 상태 피드백" className="space-y-4 rounded-2xl border border-slate-200 bg-white p-4">
     <h2 className="font-bold">당시 아기는 어떤 상태였나요?</h2>
-    <p className="text-sm text-slate-400">실제 상태를 선택하면 관련 분석에 한 번에 반영해요.</p>
-    <details className="text-xs text-slate-400"><summary className="cursor-pointer">자동 적용 대상 안내</summary><p className="mt-2">알림 시점까지 같은 카메라의 최근 20개·최대 12시간 기록 중 알림과 같은 판단만 반영해요. 다른 상태와 기존 다른 응답, 학습에 사용 중인 기록은 제외해요. 알림 확인만으로는 학습되지 않아요.</p></details>
-    {error && <div role="alert" className="text-sm text-red-300">{error}<button className="ml-3 underline" onClick={() => setReload(v => v + 1)}>새로고침</button></div>}
+    <p className="text-sm text-slate-600">실제 상태를 선택하면 관련 분석에 한 번에 반영해요.</p>
+    <details className="text-xs text-slate-600"><summary className="cursor-pointer">자동 적용 대상 안내</summary><p className="mt-2">알림 시점까지 같은 카메라의 최근 20개·최대 12시간 기록 중 알림과 같은 판단만 반영해요. 다른 상태와 기존 다른 응답, 학습에 사용 중인 기록은 제외해요. 알림 확인만으로는 학습되지 않아요.</p></details>
+    {error && <div role="alert" className="text-sm text-red-700">{error}<button className="ml-3 underline" onClick={() => setReload(v => v + 1)}>새로고침</button></div>}
     {!summary && !error && <p role="status">피드백 대상을 확인하는 중…</p>}
-    {summary?.response && <p className="text-sm text-emerald-300">저장한 응답: {STATES.find(([key]) => key === summary.response.label)?.[1] || '응답 완료'}</p>}
+    {summary?.response && <p className="text-sm text-emerald-700">저장한 응답: {STATES.find(([key]) => key === summary.response.label)?.[1] || '응답 완료'}</p>}
     {summary && <>
-      <p className="text-sm text-slate-300">같은 판단의 분석 최대 {summary.matchedCount}개에 적용해요.</p>
-      <div className="grid grid-cols-2 gap-2">{STATES.map(([value, text]) => <button key={value} disabled={busy || !summary.matchedCount} onClick={() => save(value)} className="rounded-xl border border-slate-600 bg-slate-800 px-3 py-3 text-sm disabled:opacity-40">{text}</button>)}</div>
+      <p className="text-sm text-slate-700">같은 판단의 분석 최대 {summary.matchedCount}개에 적용해요.</p>
+      <div className="grid grid-cols-2 gap-2">{STATES.map(([value, text]) => <button key={value} disabled={busy || !summary.matchedCount} onClick={() => save(value)} className="rounded-xl border border-slate-300 bg-slate-100 px-3 py-3 text-sm disabled:opacity-40">{text}</button>)}</div>
     </>}
     {busy && <p role="status">저장 중…</p>}
-    {success && <div role="status" className="text-sm text-emerald-300">{success} {undo && <button disabled={busy} onClick={undoLast} className="ml-2 underline">실행 취소</button>}</div>}
+    {success && <div role="status" className="text-sm text-emerald-700">{success} {undo && <button disabled={busy} onClick={undoLast} className="ml-2 underline">실행 취소</button>}</div>}
   </section>
 }

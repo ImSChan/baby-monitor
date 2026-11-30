@@ -43,24 +43,24 @@ export default function LoginPage() {
     <div className="flex min-h-screen flex-col justify-center px-6">
       <div className="mb-10 text-center">
         <div className="mx-auto mb-5 flex h-20 w-20 items-center justify-center rounded-3xl bg-blue-500/20">
-          <Baby size={40} className="text-blue-300" />
+          <Baby size={40} className="text-blue-700" />
         </div>
 
-        <h1 className="text-3xl font-bold text-white">
+        <h1 className="text-3xl font-bold text-slate-900">
           BabyEye
         </h1>
 
-        <p className="mt-3 text-sm text-slate-400">
+        <p className="mt-3 text-sm text-slate-600">
           AI 기반 영아 상태 모니터링
         </p>
       </div>
 
-      {location.state?.registered && <p role="status" className="mb-5 text-sm text-emerald-300">가입을 완료했어요. 로그인해주세요.</p>}
+      {location.state?.registered && <p role="status" className="mb-5 text-sm text-emerald-700">가입을 완료했어요. 로그인해주세요.</p>}
       <form onSubmit={handleSubmit} className="space-y-5">
         <div>
           <label
             htmlFor="login-email"
-            className="mb-2 block text-sm text-slate-300"
+            className="mb-2 block text-sm text-slate-700"
           >
             아이디 (이메일)
           </label>
@@ -72,14 +72,14 @@ export default function LoginPage() {
             value={email}
             onChange={(e) => setEmail(e.target.value)}
             placeholder="example@email.com"
-            className="w-full rounded-xl border border-slate-700 bg-slate-900 px-4 py-3 text-white outline-none focus:border-blue-400"
+            className="w-full rounded-xl border border-slate-200 bg-white px-4 py-3 text-slate-900 outline-none focus:border-blue-400"
           />
         </div>
 
         <div>
           <label
             htmlFor="login-password"
-            className="mb-2 block text-sm text-slate-300"
+            className="mb-2 block text-sm text-slate-700"
           >
             비밀번호
           </label>
@@ -91,12 +91,12 @@ export default function LoginPage() {
             value={password}
             onChange={(e) => setPassword(e.target.value)}
             placeholder="비밀번호 입력"
-            className="w-full rounded-xl border border-slate-700 bg-slate-900 px-4 py-3 text-white outline-none focus:border-blue-400"
+            className="w-full rounded-xl border border-slate-200 bg-white px-4 py-3 text-slate-900 outline-none focus:border-blue-400"
           />
         </div>
 
         {error && (
-          <p role="alert" className="text-sm text-red-400">
+          <p role="alert" className="text-sm text-red-700">
             {error}
           </p>
         )}
@@ -104,15 +104,15 @@ export default function LoginPage() {
         <button
           type="submit"
           disabled={submitting}
-          className="flex w-full items-center justify-center gap-2 rounded-xl bg-blue-600 py-3.5 font-semibold text-white transition hover:bg-blue-500 disabled:opacity-50"
+          className="flex w-full items-center justify-center gap-2 rounded-xl bg-blue-600 py-3.5 font-semibold text-white transition hover:bg-blue-700 disabled:opacity-50"
         >
           <LogIn size={18} />
           {submitting ? '로그인 중...' : '로그인'}
         </button>
       </form>
 
-      <p className="mt-8 text-center text-xs text-slate-500">
-        처음 사용하시나요? <Link to="/register" state={{from:returnTo}} className="ml-2 text-blue-300 underline">회원가입</Link>
+      <p className="mt-8 text-center text-xs text-slate-600">
+        처음 사용하시나요? <Link to="/register" state={{from:returnTo}} className="ml-2 text-blue-700 underline">회원가입</Link>
       </p>
     </div>
   )
