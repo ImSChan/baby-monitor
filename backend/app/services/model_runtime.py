@@ -308,8 +308,11 @@ def fuse_results(
             'normalOverrideReason': 'quiet_audio',
         }
     candidates = build_state_candidates(audio_result, image_result)
+    # Keep the full scored vector, including calculated zeros, for three-hit
+    # averages. Missing historical scores must still remain unknown.
+    all_candidates = sorted(candidates, key=lambda item: item['confidence'], reverse=True)
     sorted_candidates = sorted(
-        candidates,
+        [item for item in candidates if item['confidence'] > 0],
         key=lambda item: item['confidence'],
         reverse=True,
     )
@@ -346,7 +349,7 @@ def fuse_results(
             'normalOverrideReason': 'low_confidence',
         }
     top_predictions = [
-        prediction_copy(item) for item in sorted_candidates[:3]
+        prediction_copy(item) for item in all_candidates
     ]
     return {
         'emotion': best['emotion'],
@@ -354,7 +357,7 @@ def fuse_results(
         'need': best['need'],
         'message': best['message'],
         'topPredictions': top_predictions,
-        'fusion_method': 'worker_late_fusion_top3',
+        'fusion_method': 'worker_late_fusion_all_states',
         'normalOverride': False,
         'normalOverrideReason': None,
     }
@@ -419,7 +422,7 @@ def build_state_candidates(
     ))
     return [
         prediction_copy(item)
-        for item in candidates if item['confidence'] > 0
+        for item in candidates
     ]
 
 

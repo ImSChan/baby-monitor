@@ -44,3 +44,15 @@ it('updates the elapsed age without inventing a new analysis timestamp and shows
  expect(screen.getByText('5초 전')).toBeTruthy()
  expect(document.querySelector('time').getAttribute('datetime')).toBe('2026-11-30T01:00:55.000Z')
 })
+
+it('displays the highest averaged alternative even if API candidate order differs',()=>{
+ show({need:'feeding',confidence:.741667,sampleCount:3,scoreBasis:'three_consecutive_mean',topPredictions:[
+ {need:'feeding',confidence:.741667},{need:'care',confidence:.066667},{need:'sleep',confidence:.106667},{need:'stable',confidence:.303333}]})
+ expect(screen.getByLabelText('다른 예측 상태').textContent).toBe('안정30%')
+ expect(screen.queryByText('11%')).toBeNull()
+})
+it('explains unavailable historical averages without fabricating a percentage',()=>{
+ show({need:'sleep',confidence:.87,topPredictions:[{need:'sleep',confidence:.87}]})
+ expect(screen.getByText('다른 상태의 3회 평균을 계산할 점수 기록이 없어요.')).toBeTruthy()
+ expect(screen.queryByLabelText('다른 예측 상태')).toBeNull()
+})

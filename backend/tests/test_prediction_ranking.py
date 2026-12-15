@@ -22,13 +22,13 @@ def fusion():
     return scope['fuse_results']
 
 
-def test_actual_runtime_keeps_three_ranked_candidates_and_primary_score():
+def test_actual_runtime_keeps_full_ranked_vector_and_primary_score():
     result=fusion()({'label':'hungry','confidence':.9},{'label':'unhappy','confidence':.8})
-    assert [row['need'] for row in result['topPredictions']]==['feeding','care','sleep']
+    assert [row['need'] for row in result['topPredictions']]==['feeding','care','sleep','stable']
     assert result['confidence']==result['topPredictions'][0]['confidence']
     assert result['topPredictions'][1]['confidence']>=result['topPredictions'][2]['confidence']
     assert result['normalOverride'] is False
-    assert result['fusion_method']=='worker_late_fusion_top3'
+    assert result['fusion_method']=='worker_late_fusion_all_states'
 
 
 def test_low_confidence_override_keeps_stable_and_two_real_alternatives():
@@ -40,3 +40,28 @@ def test_low_confidence_override_keeps_stable_and_two_real_alternatives():
 def test_quiet_override_does_not_invent_missing_candidates():
     result=fusion()({'label':'hungry','confidence':1},{'label':'unhappy','confidence':1},{'quiet_audio':True})
     assert result['need']=='stable' and len(result['topPredictions'])==1
+
+
+def test_three_hit_summary_retains_runner_up_when_frame_candidates_change(db):
+    from sqlmodel import Session
+    from app.models import EmotionEvent
+    from app.services.confirmed_state_service import latest_confirmed_summary
+    with Session(db) as session:
+        for label, confidence in [('normal', .8), ('unhappy', .8), ('happy', .6)]:
+            result = fusion()({'label':'hungry','confidence':.9}, {'label':label,'confidence':confidence})
+            assert result['need'] == 'feeding'
+            assert len(result['topPredictions']) == 4
+            session.add(EmotionEvent(user_id=1, need=result['need'], emotion=result['emotion'],
+                confidence=result['confidence'], top_predictions=result['topPredictions']))
+        session.commit()
+        summary = latest_confirmed_summary(session, 1)
+        assert summary['sampleCount'] == 3
+        assert summary['topPredictions'][1]['need'] == 'stable'
+        assert summary['topPredictions'][1]['confidence'] == .303333
+        assert summary['candidateCoverage']['stable'] == 3
+
+
+def test_no_data_override_remains_distinct_from_explicit_zero_scores():
+    result = fusion()(None, None)
+    assert result['normalOverrideReason'] == 'insufficient_data'
+    assert len(result['topPredictions']) == 1
