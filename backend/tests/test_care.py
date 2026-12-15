@@ -5,7 +5,7 @@ from uuid import uuid4
 import pytest
 from sqlmodel import Session, select
 from app.models import CareRecord, EmotionEvent, NotificationPreference, NotificationEvent, PushDevice
-from app.services.care_context_service import build_care_snapshot, apply_care_context, stamp
+from app.services.care_context_service import build_care_snapshot, apply_care_context, stamp, POLICY_VERSION
 from app.utils.time import kst_now
 
 
@@ -99,24 +99,24 @@ def test_snapshot_scoping_clipping_and_disabled_summary(db, client, auth):
     assert summary['contextEnabled'] is False and summary['context']['minutesSinceMeal']==5
 
 
-def test_recent_meal_changes_only_close_model_tie_and_keeps_original():
+def test_recent_meal_rescales_scores_and_keeps_original():
     raw=model(); original=deepcopy(raw)
-    snapshot={'enabled':True,'policyVersion':'care-age-v2','minutesSinceMeal':10}
+    snapshot={'enabled':True,'policyVersion':POLICY_VERSION,'minutesSinceMeal':10}
     adjusted=apply_care_context(raw,snapshot)
     assert raw==original
     assert adjusted['need']=='sleep'
     assert adjusted['careContext']['winnerChanged']
     assert adjusted['careContext']['modelPrediction']['need']=='feeding'
-    assert adjusted['topPredictions'][1]['modelConfidence']==.5
+    assert next(row for row in adjusted['topPredictions'] if row['need']=='feeding')['modelConfidence']==.5
     raw['confidence']=.9;raw['topPredictions'][0]['confidence']=.9
-    assert apply_care_context(raw,snapshot)['need']=='feeding'
+    assert apply_care_context(raw,snapshot)['need']=='sleep'
 
 
 def test_no_records_quiet_stable_and_missing_model_evidence_never_create_a_label():
     raw=model()
     for snapshot in [None,{'enabled':False,'reason':'no_records'}]:
         assert apply_care_context(raw,snapshot)['topPredictions']==raw['topPredictions']
-    snapshot={'enabled':True,'policyVersion':'care-age-v2','minutesSinceMeal':10}
+    snapshot={'enabled':True,'policyVersion':POLICY_VERSION,'minutesSinceMeal':10}
     raw.update(need='stable',normalOverride=True)
     assert not apply_care_context(raw,snapshot)['careContext']['applied']
     raw=model();raw['topPredictions']=[raw['topPredictions'][1]]
@@ -136,29 +136,35 @@ def test_long_gap_is_not_a_medical_threshold_and_unknown_sleep_is_not_deficiency
 def test_personal_meal_pattern_can_raise_supported_candidate(db):
     now=kst_now(); day=now.replace(hour=0,minute=0,second=0,microsecond=0)-timedelta(days=1)
     with Session(db) as session:
-        for hour in (1,4,7,10,13,16):
+        for hour in (6,9,12,15,18):
             session.add(CareRecord(id=str(uuid4()),user_id=1,kind='feeding',meal_type='meal',started_at=day+timedelta(hours=hour)))
-        reference=day+timedelta(hours=20)
+        reference=day+timedelta(hours=22)
         session.commit();snapshot=build_care_snapshot(session,1,reference)
     assert snapshot['typicalMealGapMinutes']==180
     out=apply_care_context(model(),snapshot)
-    assert out['confidence']==.56 and out['careContext']['adjustments'][0]['delta']==.06
+    assert out['need']=='feeding'
+    assert out['careContext']['multipliers']['feeding']==pytest.approx(1.3)
+    assert out['confidence']==pytest.approx(.65/1.23,abs=1e-6)
 
 
-def test_personal_sleep_pattern_and_recent_wake_remain_small_adjustments(db):
+def test_personal_sleep_pattern_and_recent_wake_multiply_then_normalize(db):
     now=kst_now();day=now.replace(hour=0,minute=0,second=0,microsecond=0)-timedelta(days=1)
     with Session(db) as session:
-        for hour in (0,4,8,12,16):
-            session.add(CareRecord(id=str(uuid4()),user_id=1,kind='sleep',
-                started_at=day+timedelta(hours=hour),ended_at=day+timedelta(hours=hour+1)))
-        session.commit();snapshot=build_care_snapshot(session,1,day+timedelta(hours=21))
+        for offset in (0,1):
+            for hour in (6,10,14,18):
+                start=day-timedelta(days=offset)+timedelta(hours=hour)
+                session.add(CareRecord(id=str(uuid4()),user_id=1,kind='sleep',
+                    started_at=start,ended_at=start+timedelta(hours=1)))
+        session.commit();snapshot=build_care_snapshot(session,1,day+timedelta(hours=23))
     assert snapshot['typicalAwakeGapMinutes']==180
     out=apply_care_context(model(),snapshot)
-    assert out['need']=='sleep' and out['confidence']==.54
+    assert out['need']=='sleep'
+    assert out['confidence']==pytest.approx(.624/1.224,abs=1e-6)
     recent={**snapshot,'minutesSinceWake':10,'lastSleepDurationMinutes':60}
     out=apply_care_context(model(),recent)
     assert out['need']=='feeding'
-    assert out['careContext']['adjustments'][0]['delta']==-.04
+    assert out['careContext']['multipliers']['sleep']==.5
+    assert out['careContext']['adjustments'][0]['delta']<0
 
 
 def test_snapshot_never_uses_records_after_capture_time(db,client,auth):

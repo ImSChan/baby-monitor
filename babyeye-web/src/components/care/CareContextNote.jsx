@@ -30,15 +30,19 @@ export default function CareContextNote({ context, light=false }) {
       <p className="font-semibold text-slate-700">최근 저장한 기록</p>
       {latest.context.lastMealAt&&<p>최근 식사: {careTime(latest.context.lastMealAt)}</p>}
       {latest.context.lastSleepEndedAt&&<p>최근 기상: {careTime(latest.context.lastSleepEndedAt)}</p>}
-      <p>{latest.contextEnabled===false?'기록 참고가 꺼져 있어요. 설정에서 켜주세요.':'다음 분석부터 참고해요. 이전 분석 결과는 바뀌지 않아요.'}</p>
+      {latest.context.recordFreshness?.feeding==='expired'&&<p>식사 기록이 6시간 이상 지났어요. 새로 입력하기 전에는 판단에 반영하지 않아요.</p>}
+      {latest.context.recordFreshness?.sleep==='expired'&&<p>기상 기록이 8시간 이상 지났어요. 새로 입력하기 전에는 판단에 반영하지 않아요.</p>}
+      <p>{latest.contextEnabled===false?'기록 참고가 꺼져 있어요. 설정에서 켜주세요.':'유효한 기록은 다음 분석부터 참고해요. 이전 분석 결과는 바뀌지 않아요.'}</p>
     </div>}
     {showContext&&<details className="group mt-3 rounded-2xl border border-slate-200 bg-slate-50 text-xs text-slate-600">
     <summary className="flex min-h-12 cursor-pointer list-none items-center justify-between gap-2 rounded-2xl px-4 py-3 font-medium text-slate-600 focus-visible:outline focus-visible:outline-2 focus-visible:outline-blue-300 [&::-webkit-details-marker]:hidden">이번 분석에 참고한 기록<ChevronDown aria-hidden="true" size={16} className="shrink-0 transition-transform motion-reduce:transition-none group-open:rotate-180"/></summary>
     <div className="space-y-2 border-t border-slate-200 px-4 py-3 leading-5">
       {context.lastMealAt&&<p>분석 당시 최근 식사: {careTime(context.lastMealAt)}</p>}
       {context.lastSleepEndedAt&&<p>분석 당시 최근 기상: {careTime(context.lastSleepEndedAt)}</p>}
+      {context.recordFreshness?.feeding==='expired'&&<p>분석 당시 식사 기록이 6시간 이상 지나 반영하지 않았어요.</p>}
+      {context.recordFreshness?.sleep==='expired'&&<p>분석 당시 기상 기록이 8시간 이상 지나 반영하지 않았어요.</p>}
       {context.ageMonths!=null&&<p>분석 시점 추정 월령: 약 {context.ageMonths}개월</p>}
-      {context.applied ? <>{context.adjustments?.map(row => <p key={row.need}>{row.reason}</p>)}<p>영상·소리 결과에 시간 기록을 더해 점수를 최대 6%p 범위에서 조정했어요.</p></>
+      {context.applied ? <>{context.adjustments?.map(row => <p key={row.need}>{row.reason}</p>)}<p>{context.policyVersion==='care-time-multiplier-v3'?'식사·수면 시간에 따른 배율을 함께 적용하고 전체 점수를 100%로 맞췄어요. 실제 상태의 확률을 검증한 값은 아니에요.':'영상·소리 결과에 시간 기록을 더해 점수를 최대 6%p 범위에서 조정했어요.'}</p></>
         : <p>{reasons[context.reason] || '기록을 확인했지만 시간만으로 판단을 바꾸지 않았어요.'}</p>}
       {context.recordedSleepMinutes24h != null && <p>지난 24시간에 기록된 수면: {Math.round(context.recordedSleepMinutes24h/60*10)/10}시간. 누락된 기록이 있을 수 있어요.</p>}
       <button type="button" onClick={()=>setOpen('history')} className="inline-block text-blue-700 underline">육아 기록 확인</button>

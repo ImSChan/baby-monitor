@@ -33,7 +33,7 @@ def age_policy(months):
     if months is None or months >= 72:
         return {'stage': 'unknown', 'sleepHours': None, 'mealsPerDay': None, 'timingEligible': False}
     if months < 4:
-        return {'stage': '0-3', 'sleepHours': [14,17], 'mealsPerDay': None, 'timingEligible': False}
+        return {'stage': '0-3', 'sleepHours': [14,17], 'mealsPerDay': None, 'timingEligible': months >= 1}
     if months < 6:
         return {'stage': '4-5', 'sleepHours': [12,16], 'mealsPerDay': None, 'timingEligible': True}
     if months < 9:

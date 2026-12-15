@@ -1,6 +1,6 @@
 """Age-aware care context. Source guidance is not an hourly diagnostic rule.
 
-Personal timing heuristics only break close model ties; no record creates a
+Personal timing weights rescale existing model scores; no record creates a
 label, a medical recommendation, or a training target. Version snapshots remain
 unchanged after a parent edits/deletes a log.
 """
@@ -16,8 +16,9 @@ from app.utils.time import KST, kst_now
 
 from app.services.child_profile_service import age_months, age_policy
 
-POLICY_VERSION = 'care-age-v2'
-SOURCES = ['https://www.childcare.go.kr/?menuno=449', 'https://www.childcare.go.kr/?menuno=451',
+from app.services.care_timing_policy import POLICY_VERSION, RECORD_VALIDITY_MINUTES, context_multipliers, number, record_freshness
+SOURCES = ['https://www.childcare.go.kr/?menuno=429', 'https://www.childcare.go.kr/?menuno=431',
+           'https://www.childcare.go.kr/?menuno=449', 'https://www.childcare.go.kr/?menuno=451',
            'https://www.cdc.gov/sleep/about/', 'https://www.who.int/health-topics/complementary-feeding',
            'https://www.nichd.nih.gov/health/topics/sleep/conditioninfo/how-much']
 
@@ -34,9 +35,9 @@ def stamp(value):
     return value.replace(tzinfo=KST).isoformat() if value else None
 
 
-def typical(gaps):
+def typical(gaps, minimum=90):
     # Engineering safeguards, NOT childcare.go.kr's recommended meal/wake times.
-    valid = [gap for gap in gaps if 30 <= gap <= 360]
+    valid = [gap for gap in gaps if minimum <= gap <= 360]
     return round(median(valid)) if len(valid) >= 4 else None
 
 
@@ -73,10 +74,14 @@ def build_care_snapshot(session, user_id, reference, allowed=True, now=None, res
         meals = [r for r in meals if r.meal_type == meals[-1].meal_type]
     sleeps = [r for r in rows if r.kind == 'sleep' and r.ended_at]
     ended = [r for r in sleeps if r.ended_at <= reference and r.id in same_stage_ids]
+    def daytime(a, b):
+        return a.date() == b.date() and 6 <= a.hour < 22 and 6 <= b.hour < 22
     meal_gaps = [(b.started_at - a.started_at).total_seconds() / 60 for a, b in zip(meals, meals[1:])
-                 if a.started_at.date() == b.started_at.date()]
+                 if daytime(a.started_at, b.started_at)]
     awake_gaps = [(b.started_at - a.ended_at).total_seconds() / 60 for a, b in zip(ended, ended[1:])
-                  if a.ended_at.date() == b.started_at.date()]
+                  if daytime(a.ended_at, b.started_at)]
+    sleep_durations = [(r.ended_at-r.started_at).total_seconds()/60 for r in ended
+                       if daytime(r.started_at, r.ended_at) and 15 <= (r.ended_at-r.started_at).total_seconds()/60 <= 180]
     last_meal, last_sleep = meals[-1] if meals else None, ended[-1] if ended else None
     start = reference - timedelta(hours=24)
     # Sum the union, never double-count even if legacy rows overlap.
@@ -88,7 +93,12 @@ def build_care_snapshot(session, user_id, reference, allowed=True, now=None, res
             merged[-1] = (merged[-1][0], max(b, merged[-1][1]))
         else:
             merged.append((a, b))
+    timing = {
+        'minutesSinceMeal': round((reference-last_meal.started_at).total_seconds()/60) if last_meal else None,
+        'minutesSinceWake': round((reference-last_sleep.ended_at).total_seconds()/60) if last_sleep else None,
+    }
     return {**snapshot, 'enabled': policy['timingEligible'],
+        'recordFreshness': record_freshness(timing), 'recordValidityMinutes': dict(RECORD_VALIDITY_MINUTES),
         'reason': 'child_age_missing' if months is None else ('records_available' if policy['timingEligible'] else 'age_timing_not_supported'),
         'lastMealAt': stamp(last_meal.started_at) if last_meal else None,
         'minutesSinceMeal': round((reference - last_meal.started_at).total_seconds() / 60) if last_meal else None,
@@ -96,6 +106,7 @@ def build_care_snapshot(session, user_id, reference, allowed=True, now=None, res
         'minutesSinceWake': round((reference - last_sleep.ended_at).total_seconds() / 60) if last_sleep else None,
         'lastSleepDurationMinutes': round((last_sleep.ended_at - last_sleep.started_at).total_seconds() / 60) if last_sleep else None,
         'recordedSleepingAtCapture': any(r.started_at <= reference < r.ended_at for r in sleeps),
+        'typicalSleepDurationMinutes': round(median(sleep_durations)) if len(sleep_durations) >= 4 else None,
         'typicalMealGapMinutes': typical(meal_gaps), 'typicalAwakeGapMinutes': typical(awake_gaps),
         'recordedSleepMinutes24h': round(sum((b-a).total_seconds()/60 for a,b in merged)),
         'recordCount': len(rows), 'recordSetHash': hashlib.sha256(json.dumps(
@@ -106,6 +117,8 @@ def apply_care_context(result, snapshot):
     output = deepcopy(result)
     context = deepcopy(snapshot or {'policyVersion': POLICY_VERSION, 'reason': 'snapshot_missing', 'enabled': False})
     context.pop('recordVersions', None)  # full snapshot is private request metadata
+    context['recordFreshness'] = record_freshness(context)
+    context['recordValidityMinutes'] = dict(RECORD_VALIDITY_MINUTES)
     context.update({'applied': False, 'winnerChanged': False, 'adjustments': [],
         'modelPrediction': {key: deepcopy(result.get(key)) for key in ('emotion','need','confidence','topPredictions')}})
     output['careContext'] = context
@@ -115,34 +128,39 @@ def apply_care_context(result, snapshot):
         context['skipReason'] = 'model_stability_preserved'
         return output
     candidates = deepcopy(result.get('topPredictions') or [])
-    changes = {}
-    since_meal, meal_gap = context.get('minutesSinceMeal'), context.get('typicalMealGapMinutes')
-    since_wake, wake_gap = context.get('minutesSinceWake'), context.get('typicalAwakeGapMinutes')
-    if since_meal is not None:
-        if 0 <= since_meal <= 30:
-            changes['feeding'] = (-.04, '최근 식사 기록을 참고했어요. 먹은 양과 배고픔 신호도 함께 확인해 주세요.')
-        elif meal_gap and meal_gap * 1.15 <= since_meal <= 480:
-            changes['feeding'] = (.06, '기록에서 계산한 평소 식사 간격보다 시간이 지났어요.')
-    if since_wake is not None and not context.get('recordedSleepingAtCapture'):
-        if 0 <= since_wake <= 30 and (context.get('lastSleepDurationMinutes') or 0) >= 15:
-            changes['sleep'] = (-.04, '최근 잠에서 깬 기록을 참고했어요. 실제 졸림 신호도 함께 확인해 주세요.')
-        elif wake_gap and wake_gap * 1.15 <= since_wake <= 480:
-            changes['sleep'] = (.06, '기록에서 계산한 평소 깨어 있는 간격보다 시간이 지났어요.')
-    for candidate in candidates:
-        key = candidate.get('need')
-        base = candidate.get('confidence')
-        if key not in changes or not isinstance(base, (int, float)) or base < .15:
-            continue  # never invent evidence for an absent/weak model candidate
-        delta, reason = changes[key]
-        adjusted = round(max(0, min(1, base + delta)), 6)
-        candidate.update(confidence=adjusted, modelConfidence=base)
-        context['adjustments'].append({'need': key, 'delta': round(adjusted-base, 6), 'reason': reason})
-    if not context['adjustments']:
+    multipliers = context_multipliers(context)
+    context['multipliers'] = {key: round(value, 6) for key, value in multipliers.items()}
+    # Only rescale recorded model candidates. A care record cannot create a label.
+    if (not candidates or any(row.get('need') not in multipliers or
+            number(row.get('confidence')) is None or not 0 <= row['confidence'] <= 1
+            for row in candidates) or len({row['need'] for row in candidates}) != len(candidates)):
+        context['skipReason'] = 'invalid_model_scores'
+        return output
+    original_total = sum(row['confidence'] for row in candidates)
+    weighted_total = sum(row['confidence'] * multipliers[row['need']] for row in candidates)
+    if original_total <= 0 or weighted_total <= 0:
+        context['skipReason'] = 'invalid_model_scores'
+        return output
+    if not any(row['confidence'] > 0 and abs(multipliers[row['need']]-1) > 1e-9 for row in candidates):
         context['skipReason'] = 'insufficient_timing_or_model_evidence'
         return output
-    candidates.sort(key=lambda row: row.get('confidence', 0), reverse=True)
+    for candidate in candidates:
+        key, base = candidate['need'], candidate['confidence']
+        normalized_base = base / original_total
+        adjusted = round(base * multipliers[key] / weighted_total, 6)
+        candidate.update(confidence=adjusted, modelConfidence=base,
+                         timingMultiplier=round(multipliers[key], 6))
+        if multipliers[key] != 1 and base > 0:
+            direction = '낮추는' if multipliers[key] < 1 else '높이는'
+            label = '식사' if key == 'feeding' else '수면'
+            reason = f'{label} 시간 기록으로 해당 상태의 비중을 {direction} 배율 ×{multipliers[key]:.2f}를 적용했어요.'
+            context['adjustments'].append({'need': key, 'multiplier': round(multipliers[key], 6),
+                'modelScore': base, 'normalizedModelScore': round(normalized_base, 6),
+                'adjustedScore': adjusted, 'delta': round(adjusted-normalized_base, 6), 'reason': reason})
+    candidates.sort(key=lambda row: (row['confidence'], row['need'] == result.get('need')), reverse=True)
     best = candidates[0]
     context['applied'] = True
+    context['scoreMethod'] = 'simultaneous_multiply_then_normalize'
     context['winnerChanged'] = best.get('need') != result.get('need')
     output.update({key: best[key] for key in ('emotion','need','confidence','message') if key in best})
     output['topPredictions'] = candidates

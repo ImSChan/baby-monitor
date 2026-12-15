@@ -15,6 +15,19 @@ beforeEach(()=>{
   HTMLDialogElement.prototype.close=function(){this.removeAttribute('open')}
 })
 afterEach(cleanup)
+it('shows expired care records as excluded from the analysis',()=>{
+  render(<MemoryRouter><CareContextNote context={{policyVersion:'care-time-multiplier-v3',reason:'records_available',recordFreshness:{feeding:'expired',sleep:'expired'}}}/></MemoryRouter>)
+  expect(screen.getByText('분석 당시 식사 기록이 6시간 이상 지나 반영하지 않았어요.')).toBeTruthy()
+  expect(screen.getByText('분석 당시 기상 기록이 8시간 이상 지나 반영하지 않았어요.')).toBeTruthy()
+})
+it('describes multiplier scores for new analyses and keeps the old explanation for old snapshots',()=>{
+  const context={applied:true,policyVersion:'care-time-multiplier-v3',adjustments:[]}
+  const view=render(<MemoryRouter><CareContextNote context={context}/></MemoryRouter>)
+  expect(screen.getByText(/전체 점수를 100%로/)).toBeTruthy()
+  expect(screen.queryByText(/최대 6%p/)).toBeNull()
+  view.rerender(<MemoryRouter><CareContextNote context={{...context,policyVersion:'care-age-v2'}}/></MemoryRouter>)
+  expect(screen.getByText(/최대 6%p/)).toBeTruthy()
+})
 it('refreshes saved meal and wake times without rewriting the old analysis snapshot',async()=>{
   const oldMeal='2026-12-14T08:00:00+09:00'
   mock.get.mockResolvedValue({ageMonths:10,contextEnabled:true,context:{lastMealAt:oldMeal}})

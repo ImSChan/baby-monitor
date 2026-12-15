@@ -86,7 +86,8 @@ def test_age_really_changes_eligible_meals_and_missing_age_never_adjusts(db):
         profile.child_age_months=10;session.add(profile);session.commit()
         assert build_care_snapshot(session,1,now)['minutesSinceMeal']==10
         profile.child_age_months=2;session.add(profile);session.commit()
-        assert not build_care_snapshot(session,1,now)['enabled']
+        assert build_care_snapshot(session,1,now)['enabled']
+        assert build_care_snapshot(session,1,now)['minutesSinceMeal'] is None
 
 
 def test_personal_baselines_do_not_mix_stages_or_meal_types(db):
