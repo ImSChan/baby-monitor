@@ -52,3 +52,12 @@ def enqueue_notification(session, event, request_id, result):
         expires_at=now + timedelta(seconds=get_settings().push_ttl_seconds))
     session.add(notification)
     return notification
+
+
+def record_analysis_gap(session, user_id, camera_id, request_id):
+    """A skipped face check breaks a run without creating an analysis/alert."""
+    lock_notification_user(session, user_id)
+    if not session.exec(select(NotificationObservation).where(NotificationObservation.request_id==request_id)).first():
+        session.add(NotificationObservation(request_id=request_id,user_id=user_id,
+                    camera_key=camera_id or 0,state='__no_face__'))
+        session.flush()

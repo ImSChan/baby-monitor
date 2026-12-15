@@ -216,6 +216,7 @@ def test_worker_persists_adjusted_state_and_alerts_after_three(db, client, auth,
     monkeypatch.setattr(inference,'UPLOAD_ROOT',tmp_path)
     jobs=[];monkeypatch.setattr(inference,'enqueue_inference_job',jobs.append)
     monkeypatch.setattr(analysis_worker,'engine',db)
+    monkeypatch.setattr(analysis_worker,'crop_face',lambda path,directory:(path,{'version':'yunet-face-crop-v1','status':'detected'}))
     monkeypatch.setattr(analysis_worker,'run_multimodal_inference',lambda **_:model())
     monkeypatch.setattr(analysis_worker,'set_job_status',lambda *args,**kwargs:None)
     monkeypatch.setattr(analysis_worker,'set_job_result',lambda *args,**kwargs:None)

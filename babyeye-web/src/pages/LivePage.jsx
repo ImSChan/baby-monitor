@@ -14,6 +14,7 @@ import useVideoFreshness from '../hooks/useVideoFreshness'
 import useAccountStatus from '../hooks/useAccountStatus'
 import LiveHealthCard from '../components/status/LiveHealthCard'
 import LiveAnalysisHistory from '../components/live/LiveAnalysisHistory'
+import FaceDetectionNotice from '../components/live/FaceDetectionNotice'
 
 const initialForm = {
   name: '',
@@ -213,6 +214,7 @@ function LivePage() {
       </section>
 
       <LiveAnalysisHistory />
+      {selectedSession && freshness.phase==='live' && <FaceDetectionNotice key={selectedSession.sessionId} sessionId={selectedSession.sessionId}/>}
       <LiveHealthCard freshness={freshness} lastCompletedAt={analysis.data?.lastCompletedAt} analysisError={analysis.error} analysisLoading={!analysis.data && !analysis.error} />
       {selectedSession && <div className="mb-5 flex gap-2">
         <button onClick={() => remoteVideoRef.current?.play()?.catch(() => {})} className="rounded-xl bg-slate-100 px-4 py-3 text-sm">영상 재생</button>

@@ -23,6 +23,15 @@ beforeEach(()=>{
   mocks.request.mockResolvedValue({requestId:'analysis'}); mocks.status.mockResolvedValue({status:'completed'}); mocks.result.mockResolvedValue({result:{emotion:'stable'}})
 })
 afterEach(()=>{cleanup(); vi.useRealTimers(); vi.unstubAllGlobals()})
+it('handles skipped face checks without fetching results or counting a successful analysis',async()=>{
+  mocks.status.mockResolvedValue({status:'skipped',reason:'no_face',message:'얼굴이 보이지 않아 분석을 기다리고 있어요.'})
+  render(<MemoryRouter><CameraHostPage/></MemoryRouter>)
+  await act(async()=>vi.advanceTimersByTimeAsync(5000))
+  expect(screen.getByText('얼굴이 보이지 않아 분석을 기다리고 있어요.')).toBeTruthy()
+  expect(mocks.result).not.toHaveBeenCalled()
+  expect(screen.getByText('총 분석 요청 0회')).toBeTruthy()
+  expect(mocks.request.mock.calls[0][0].liveSessionId).toBe('room')
+})
 it('closes audio processing immediately when the host is stopped and never uploads the cancelled clip',async()=>{
   render(<MemoryRouter><CameraHostPage/></MemoryRouter>)
   fireEvent.click(screen.getByRole('button',{name:'홈캠 중지'}))

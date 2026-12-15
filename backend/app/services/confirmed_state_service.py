@@ -1,7 +1,7 @@
 """Latest rolling three-hit state, independent of push preference or history pagination."""
 from sqlalchemy import case, func
 from sqlmodel import select
-from app.models import EmotionEvent
+from app.models import EmotionEvent, NotificationObservation
 
 # Unknown results remain in the sequence and break a run; they cannot confirm.
 ALIASES = {
@@ -20,11 +20,18 @@ def latest_confirmed_event(session, user_id):
     window = dict(partition_by=EmotionEvent.camera_id, order_by=EmotionEvent.id)
     ordered = (select(EmotionEvent.id.label('event_id'), state.label('state'),
         func.lag(state, 1).over(**window).label('previous'),
-        func.lag(state, 2).over(**window).label('previous_two'))
+        func.lag(state, 2).over(**window).label('previous_two'),
+        func.lag(EmotionEvent.created_at, 2).over(**window).label('run_started_at'))
         .where(EmotionEvent.user_id == user_id).subquery())
+    gap = select(NotificationObservation.id).where(
+        NotificationObservation.user_id == user_id,
+        NotificationObservation.camera_key == func.coalesce(EmotionEvent.camera_id, 0),
+        NotificationObservation.state == '__no_face__',
+        NotificationObservation.created_at > ordered.c.run_started_at,
+        NotificationObservation.created_at <= EmotionEvent.created_at).correlate(EmotionEvent, ordered).exists()
     return session.exec(select(EmotionEvent).join(ordered, ordered.c.event_id == EmotionEvent.id)
         .where(ordered.c.state.in_(['feeding', 'sleep', 'care', 'stable']),
-               ordered.c.state == ordered.c.previous, ordered.c.state == ordered.c.previous_two)
+               ordered.c.state == ordered.c.previous, ordered.c.state == ordered.c.previous_two, ~gap)
         .order_by(EmotionEvent.id.desc()).limit(1)).first()
 
 

@@ -3,6 +3,10 @@ const mock=vi.hoisted(()=>({post:vi.fn()}))
 vi.mock('./client',()=>({apiGet:vi.fn(),apiPostFormData:mock.post}))
 import {requestMultimodalInference} from './inferenceApi'
 afterEach(()=>vi.clearAllMocks())
+it('tags an analysis with its live session for scoped face feedback',()=>{
+ requestMultimodalInference({liveSessionId:'my-room'})
+ expect(mock.post.mock.calls[0][1].get('live_session_id')).toBe('my-room')
+})
 it('does not associate an unknown-time video with current care records',()=>{
   requestMultimodalInference({capturedAt:new Date().toISOString()})
   expect(mock.post.mock.calls[0][1].get('care_context_allowed')).toBe('false')

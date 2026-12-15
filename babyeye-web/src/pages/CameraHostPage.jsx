@@ -28,6 +28,7 @@ function CameraHostPage() {
   const analysisRunningRef = useRef(false)
   const stopRequestedRef = useRef(false)
 
+  const [faceMissing,setFaceMissing]=useState(false)
   const [analysisEnabled, setAnalysisEnabled] = useState(true)
   const [analysisStatus, setAnalysisStatus] = useState('분석 대기 중')
   const [latestAnalysis, setLatestAnalysis] = useState(null)
@@ -35,7 +36,7 @@ function CameraHostPage() {
   const [lastCompletedAt, setLastCompletedAt] = useState(null)
   const [analysisBusy, setAnalysisBusy] = useState(false)
   const freshness = useVideoFreshness(videoRef, sessionId, isStreaming)
-  useEffect(() => { setLastCompletedAt(null); setLatestAnalysis(null); setAnalysisCount(0) }, [sessionId])
+  useEffect(() => { setFaceMissing(false);setLastCompletedAt(null); setLatestAnalysis(null); setAnalysisCount(0) }, [sessionId])
   const [latestAudioMetrics, setLatestAudioMetrics] = useState(null)
 
   useEffect(() => {
@@ -121,6 +122,7 @@ function CameraHostPage() {
 
       const queued = await requestMultimodalInference({
         careContextAllowed: true,
+        liveSessionId: sessionId,
         audioFile,
         frameFiles: frameFile ? [frameFile] : [],
         capturedAt: new Date().toISOString(),
@@ -142,6 +144,12 @@ function CameraHostPage() {
       const completed = await waitForInferenceCompleted(queued.requestId, signal)
       throwIfAborted(signal)
 
+      if(completed.status==='skipped'){
+        setFaceMissing(completed.reason==='no_face')
+        setAnalysisStatus('다음 프레임을 확인할게요.')
+        return
+      }
+      setFaceMissing(false)
       setLatestAnalysis(completed.result)
       setLastCompletedAt(new Date().toISOString())
       setAnalysisCount((prev) => prev + 1)
@@ -328,6 +336,7 @@ function CameraHostPage() {
           </div>
         </div>
 
+        {faceMissing&&<p role='status' className='mb-2 rounded-xl bg-amber-50 p-3 text-sm text-amber-800'>얼굴이 보이지 않아 분석을 기다리고 있어요.</p>}
         <p className='rounded-2xl bg-slate-50 p-3 text-sm leading-6 text-slate-700'>
           {analysisStatus}
         </p>
@@ -390,6 +399,8 @@ async function waitForInferenceCompleted(requestId, signal) {
   for (let attempt = 0; attempt < maxAttempts; attempt += 1) {
     throwIfAborted(signal)
     const status = await getInferenceStatus(requestId, { signal })
+
+    if (status.status === 'skipped') return status
 
     if (status.status === 'completed') {
       return getInferenceResult(requestId, { signal })

@@ -113,10 +113,12 @@ def load_feedback_sample(feedback, root=ROOT, expected_status="pending"):
     audio = first_media([data.get(key) for key in
         ("converted_audio_path", "model_audio_path", "audio_path")], directory, AUDIO_SUFFIXES)
     frames = [data.get("selected_frame_path")]
-    for key in ("model_frame_paths", "frame_paths"):
+    for key in (("model_frame_paths",) if data.get("facePreprocessing") else ("model_frame_paths", "frame_paths")):
         if isinstance(data.get(key), list):
             frames.extend(data[key])
     vision = first_media(frames, directory, IMAGE_SUFFIXES)
+    if data.get('facePreprocessing') and vision is None:
+        raise ValueError('Missing face crop for preprocessed training sample')
     if audio is None and vision is None:
         raise ValueError("No usable media file inside the request directory")
     return {"id": rid, "request_id": rid, "feedback_id": feedback.id,

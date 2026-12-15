@@ -6,7 +6,7 @@ from datetime import datetime, timedelta
 from pathlib import Path
 from typing import Annotated, Optional
 
-from fastapi import APIRouter, Depends, File, Form, HTTPException, UploadFile, Query
+from fastapi import APIRouter, Depends, File, Form, HTTPException, UploadFile, Query, Response
 from fastapi.responses import FileResponse, JSONResponse
 from sqlmodel import Session, select
 from app.utils.metadata_io import atomic_write_metadata
@@ -263,10 +263,15 @@ async def analyze_multimodal_upload(
         Optional[bool],
         Form(description="오디오가 조용한 상태인지 여부"),
     ] = None,
+    live_session_id: Annotated[Optional[str], Form(max_length=100)] = None,
     care_context_allowed: Annotated[bool, Form(description="촬영 시각에 맞는 육아 기록 참고 허용")] = False,
     session: Session = Depends(get_session),
     current_user_id: int = Depends(get_current_user_id),
 ):
+    if live_session_id:
+        from app.services.live_signaling_service import live_session_manager
+        if await live_session_manager.get_session(live_session_id, current_user_id) is None:
+            raise HTTPException(404, 'Live session not found')
     if audio_file is None and len(frame_files) == 0:
         raise HTTPException(
             status_code=400,
@@ -384,6 +389,7 @@ async def analyze_multimodal_upload(
             "camera_id": camera_id,
             "captured_at": captured_at,
             "care_context": care_snapshot,
+            "live_session_id": live_session_id,
             "frame_rate": frame_rate,
             "duration_seconds": duration_seconds,
             "audio_rms_dbfs": audio_rms_dbfs,
@@ -505,6 +511,7 @@ def get_inference_status(
                 "unknown",
             ),
             "message": metadata.get("status_message"),
+            "reason": metadata.get("skip_reason"),
         }
 
     return status
@@ -529,6 +536,9 @@ def get_inference_result(
     if result is not None:
         return result
 
+    if metadata.get('status') == 'skipped':
+        return {'requestId':request_id,'status':'skipped','reason':metadata.get('skip_reason'),
+                'message':metadata.get('status_message')}
     if (
         metadata.get("status") == "completed"
         and metadata.get("result")
@@ -894,3 +904,14 @@ def write_metadata(
         metadata_path,
         metadata,
     )
+
+
+@router.get('/face-status')
+async def face_status(live_session_id: str, response: Response,
+                      current_user_id: int = Depends(get_current_user_id)):
+    from app.services.live_signaling_service import live_session_manager
+    from app.services.face_status_service import read
+    if len(live_session_id)>100 or await live_session_manager.get_session(live_session_id,current_user_id) is None:
+        raise HTTPException(404,'Live session not found')
+    response.headers['Cache-Control']='private, no-store'
+    return read(current_user_id,live_session_id)

@@ -4,6 +4,7 @@ export function requestMultimodalInference({
   audioFile,
   frameFiles = [],
   cameraId,
+  liveSessionId,
   capturedAt,
   frameRate,
   durationSeconds,
@@ -14,6 +15,7 @@ export function requestMultimodalInference({
   signal,
 }) {
   const formData = new FormData()
+  if (liveSessionId) formData.append('live_session_id', liveSessionId)
   formData.append('care_context_allowed', careContextAllowed ? 'true' : 'false')
 
   if (audioFile) {

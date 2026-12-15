@@ -18,6 +18,8 @@ from app.services.inference_queue_service import (
     set_job_status,
 )
 from app.services.inference_service import run_multimodal_inference
+from app.services.face_preprocess_service import crop_face
+from app.services.face_status_service import publish as publish_face_status
 from app.utils.time import kst_now, KST
 
 
@@ -53,6 +55,26 @@ def process_job(job: dict):
 
         audio_path = job.get("audio_path")
         selected_frame_path = job.get("selected_frame_path")
+
+        cropped_frame, face = crop_face(selected_frame_path, job['request_dir'])
+        metadata['facePreprocessing'] = face
+        if cropped_frame is None:
+            from app.services.notification_service import record_analysis_gap
+            with Session(engine) as session:
+                record_analysis_gap(session, job['user_id'], job.get('camera_id'), request_id)
+                session.commit()
+            message = '얼굴이 보이지 않아 분석을 기다리고 있어요.'
+            metadata.update(status='skipped', status_message=message, skip_reason='no_face',
+                            model_frame_paths=[], result=None, skipped_at=kst_now().isoformat())
+            write_metadata(job['metadata_path'], metadata)
+            publish_face_status(job['user_id'], metadata.get('live_session_id'), 'no_face', metadata.get('captured_at'))
+            set_job_status(request_id, 'skipped', message, extra={'reason':'no_face'})
+            set_job_result(request_id, {'requestId':request_id,'status':'skipped','reason':'no_face','message':message})
+            return
+        selected_frame_path = cropped_frame
+        metadata['selected_frame_path'] = cropped_frame
+        metadata['model_input_policy'] = 'detected_face_crop'
+        publish_face_status(job['user_id'], metadata.get('live_session_id'), 'detected', metadata.get('captured_at'))
 
         converted_audio_path = None
 
