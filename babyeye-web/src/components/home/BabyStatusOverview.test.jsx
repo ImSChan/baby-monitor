@@ -3,6 +3,8 @@ import { afterEach, it, expect, vi } from 'vitest'
 import { cleanup, render, screen, act } from '@testing-library/react'
 import { MemoryRouter } from 'react-router-dom'
 import BabyStatusOverview from './BabyStatusOverview'
+vi.mock('../../api/authToken',()=>({getAccessToken:()=>null}))
+vi.mock('../../api/client',()=>({apiGet:vi.fn().mockResolvedValue(null)}))
 
 afterEach(()=>{cleanup();vi.useRealTimers()})
 const show=result=>render(<MemoryRouter><BabyStatusOverview result={result}/></MemoryRouter>)

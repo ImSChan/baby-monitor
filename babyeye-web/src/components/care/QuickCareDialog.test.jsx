@@ -15,6 +15,20 @@ beforeEach(()=>{
   HTMLDialogElement.prototype.close=function(){this.removeAttribute('open')}
 })
 afterEach(cleanup)
+it('refreshes saved meal and wake times without rewriting the old analysis snapshot',async()=>{
+  const oldMeal='2026-12-14T08:00:00+09:00'
+  mock.get.mockResolvedValue({ageMonths:10,contextEnabled:true,context:{lastMealAt:oldMeal}})
+  render(<MemoryRouter><CareContextNote context={{lastMealAt:oldMeal,reason:'records_available'}}/></MemoryRouter>)
+  await screen.findByLabelText('최근 저장한 시간 기록')
+  fireEvent.click(screen.getByRole('button',{name:/더 정확하게 판단하기/}))
+  await screen.findByRole('dialog',{name:'시간 입력'})
+  fireEvent.click(screen.getByRole('button',{name:'방금 먹었어요'}))
+  mock.get.mockResolvedValue({ageMonths:10,contextEnabled:true,context:{lastMealAt:'2026-12-15T10:00:00+09:00',lastSleepEndedAt:'2026-12-15T09:00:00+09:00'}})
+  save()
+  await waitFor(()=>expect(screen.getByLabelText('최근 저장한 시간 기록').textContent).toContain('최근 기상:'))
+  expect(screen.getByLabelText('최근 저장한 시간 기록').textContent).toContain('이전 분석 결과는 바뀌지 않아요.')
+  expect(screen.getByText(/분석 당시 최근 식사:/).textContent).toContain('12. 14.')
+})
 async function open(){
   render(<MemoryRouter><CareContextNote/></MemoryRouter>)
   fireEvent.click(screen.getByRole('button',{name:/더 정확하게 판단하기/}))
