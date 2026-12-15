@@ -7,6 +7,12 @@ vi.mock('../../hooks/useAccountStatus',()=>({default:mock.status}))
 vi.mock('../../contexts/AuthContext',()=>({useAuth:()=>({user:mock.user})}))
 beforeEach(()=>{vi.clearAllMocks();mock.user={id:1};mock.state={data:[],error:'',retry:mock.retry};mock.status.mockImplementation(()=>mock.state)})
 afterEach(cleanup)
+it('distinguishes analyses in the same minute using seconds',()=>{
+ mock.state.data=[5,9].map(second=>({id:second,need:'stable',confidence:1,created_at:`2026-12-15T16:18:0${second}+09:00`}))
+ render(<LiveAnalysisHistory/>)
+ expect(screen.getByText(/:\d{2}:05$/)).toBeTruthy()
+ expect(screen.getByText(/:\d{2}:09$/)).toBeTruthy()
+})
 it('shows the latest 20 counts and expandable records in the live panel',()=>{
  mock.state.data=Array.from({length:25},(_,i)=>({id:i,need:i%2?'feeding':'care',confidence:.8,created_at:'2026-11-25T10:00:00'}))
  render(<LiveAnalysisHistory/>);expect(screen.getByText('최근 20건 기준 · 분석 횟수')).toBeTruthy()

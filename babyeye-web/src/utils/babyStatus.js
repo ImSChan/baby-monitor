@@ -35,8 +35,8 @@ export function analysisDate(value) {
 export function analysisTime(result) {
   return result?.createdAt || result?.created_at || result?.analyzedAt || result?.capturedAt || result?.captured_at
 }
-export function formatAnalysisTime(value) {
-  return analysisDate(value)?.toLocaleString('ko-KR', { month: 'numeric', day: 'numeric', hour: '2-digit', minute: '2-digit' }) || '분석 시각 없음'
+export function formatAnalysisTime(value, { includeSeconds = false } = {}) {
+  return analysisDate(value)?.toLocaleString('ko-KR', { month: 'numeric', day: 'numeric', hour: '2-digit', minute: '2-digit', ...(includeSeconds ? { second: '2-digit' } : {}) }) || '분석 시각 없음'
 }
 export function distribution(history) {
   const counts = new Map()
