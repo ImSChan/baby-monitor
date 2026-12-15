@@ -65,7 +65,7 @@ def test_missing_face_skips_audio_model_event_notification_and_feedback(db,tmp_p
     with Session(db) as session:
         for model in [EmotionEvent,NotificationEvent,InferenceFeedback]:
             assert not session.exec(select(model)).all()
-        assert session.exec(select(NotificationObservation)).one().state=='__no_face__'
+        assert not session.exec(select(NotificationObservation)).all()
 
 
 def test_worker_passes_only_crop_to_model_and_saves_it_for_training(db,tmp_path,monkeypatch):
@@ -84,21 +84,23 @@ def test_worker_passes_only_crop_to_model_and_saves_it_for_training(db,tmp_path,
     assert data['selected_frame_path']==str(cropped) and data['model_frame_paths']==[str(cropped)]
 
 
-def test_skipped_face_check_breaks_three_hit_run_without_erasing_previous_summary(db):
-    from app.services.notification_service import record_analysis_gap
+def test_skipped_face_check_keeps_two_hits_then_confirms_third_valid_result(db,tmp_path,monkeypatch):
     now=kst_now()
     with Session(db) as session:
-        def event(at):
-            row=EmotionEvent(user_id=1,need='feeding',emotion='배고픔',confidence=.8,created_at=at)
-            session.add(row);session.flush();return row.id
-        initial=[event(now-timedelta(seconds=10-i)) for i in range(3)]
+        initial=[]
+        for i in range(2):
+            row=EmotionEvent(user_id=1,need='feeding',emotion='배고픔',confidence=.8,created_at=now-timedelta(seconds=10-i))
+            session.add(row);session.flush();initial.append(row.id)
         session.commit()
-        assert latest_confirmed_summary(session,1)['sampleIds']==initial
-        record_analysis_gap(session,1,None,str(uuid4()));session.flush()
-        event(kst_now());event(kst_now());session.commit()
-        assert latest_confirmed_summary(session,1)['sampleIds']==initial
-        latest=event(kst_now());session.commit()
-        assert latest_confirmed_summary(session,1)['id']==latest
+        assert latest_confirmed_summary(session,1) is None
+    worker=prepare_worker(db,monkeypatch)
+    monkeypatch.setattr(worker,'crop_face',lambda *a:(None,{'status':'no_face','version':faces.VERSION}))
+    worker.process_job(job(tmp_path))
+    with Session(db) as session:
+        assert latest_confirmed_summary(session,1) is None
+        row=EmotionEvent(user_id=1,need='feeding',emotion='배고픔',confidence=.8)
+        session.add(row);session.commit();session.refresh(row)
+        assert latest_confirmed_summary(session,1)['sampleIds']==initial+[row.id]
 
 
 def test_face_live_status_requires_owned_active_session_and_expires(db,client,auth,monkeypatch):
@@ -124,17 +126,20 @@ def test_live_hint_is_ephemeral_and_scoped_to_user_and_session(monkeypatch):
     assert calls[0][0][0]!=status.key(2,'mine') and calls[0][0][0]!=status.key(1,'other')
 
 
-def test_no_face_resets_notification_streak_before_next_three_hits(db):
+def test_skipped_face_and_legacy_marker_preserve_notification_streak(db,tmp_path,monkeypatch):
     from test_notification_inbox import observe, enable
-    from app.services.notification_service import record_analysis_gap
     enable(db)
     assert observe(db,'feeding') is None
     assert observe(db,'feeding') is None
+    worker=prepare_worker(db,monkeypatch)
+    monkeypatch.setattr(worker,'crop_face',lambda *a:(None,{'status':'no_face','version':faces.VERSION}))
+    worker.process_job(job(tmp_path))
+    # Existing markers from the earlier release are ignored, never deleted.
     with Session(db) as session:
-        record_analysis_gap(session,1,None,str(uuid4()));session.commit()
-    assert observe(db,'feeding') is None
-    assert observe(db,'feeding') is None
+        session.add(NotificationObservation(user_id=1,request_id=str(uuid4()),camera_key=0,state='__no_face__'))
+        session.commit()
     assert observe(db,'feeding') is not None
+    assert observe(db,'feeding') is None
 
 
 def test_training_does_not_fall_back_to_full_frame_when_face_crop_is_missing(db,tmp_path):

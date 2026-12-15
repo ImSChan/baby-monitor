@@ -59,10 +59,6 @@ def process_job(job: dict):
         cropped_frame, face = crop_face(selected_frame_path, job['request_dir'])
         metadata['facePreprocessing'] = face
         if cropped_frame is None:
-            from app.services.notification_service import record_analysis_gap
-            with Session(engine) as session:
-                record_analysis_gap(session, job['user_id'], job.get('camera_id'), request_id)
-                session.commit()
             message = '얼굴이 보이지 않아 분석을 기다리고 있어요.'
             metadata.update(status='skipped', status_message=message, skip_reason='no_face',
                             model_frame_paths=[], result=None, skipped_at=kst_now().isoformat())

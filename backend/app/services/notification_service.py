@@ -39,6 +39,7 @@ def enqueue_notification(session, event, request_id, result):
     recent = session.exec(select(NotificationObservation).where(
         NotificationObservation.user_id == event.user_id,
         NotificationObservation.camera_key == camera_key,
+        NotificationObservation.state != '__no_face__',
         NotificationObservation.created_at >= preference.enabled_at)
         .order_by(NotificationObservation.id.desc()).limit(4)).all()
     # A longer unchanged episode alerts once; stable or another state resets it.
@@ -53,11 +54,3 @@ def enqueue_notification(session, event, request_id, result):
     session.add(notification)
     return notification
 
-
-def record_analysis_gap(session, user_id, camera_id, request_id):
-    """A skipped face check breaks a run without creating an analysis/alert."""
-    lock_notification_user(session, user_id)
-    if not session.exec(select(NotificationObservation).where(NotificationObservation.request_id==request_id)).first():
-        session.add(NotificationObservation(request_id=request_id,user_id=user_id,
-                    camera_key=camera_id or 0,state='__no_face__'))
-        session.flush()
